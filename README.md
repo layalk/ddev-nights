@@ -129,11 +129,35 @@ Every file this add-on installs begins with a `#ddev-generated` line. Files that
 
 ## Updating
 
-Tag releases (`v1.0.0`, …). Projects reference the deploy action and Renovate workflow by tag (`@v1.5.0`) and can pin the add-on version:
+Tag releases (`v1.0.0`, …). Projects reference the deploy action and Renovate workflow by tag (`@v1.7.0`) and can pin the add-on version:
 
 ```bash
 ddev add-on get <owner>/ddev-nights --version v1.0.0
 ```
+
+## GitHub setup: `ddev nights github`
+
+```bash
+ddev nights github --check   # report only: files and secrets/variables
+ddev nights github           # write the files and set missing secrets/variables
+```
+
+**Files:** it writes `.github/workflows/deploy.yml`, `.github/workflows/renovate.yml` and `renovate.json`, pinned to the installed ddev-nights version.
+
+- **Missing files** are created.
+- **Existing files that differ** are shown as a diff, and it asks before replacing them.
+- **`renovate.json`** keeps the site's `assignees`, `ignoreDeps` and any other keys, if the site already uses the shared preset.
+
+**Secrets and variables:** it checks everything the workflows need, using `gh`, and offers to set what's missing.
+
+| Name | Kind | Where | Default |
+|---|---|---|---|
+| `DEPLOY_HOST`, `DEPLOY_PATH`, `DEPLOY_SSH_KEY` | secret | environment `production` | `REMOTE_HOST`, `REMOTE_ROOT` from `.ddev/config.yaml`; the key is read from a file |
+| `DEPLOY_USER`, `DEPLOY_PORT`, `DEPLOY_PHP_BIN` | variable | environment `production` | `REMOTE_USER`, `REMOTE_PORT`; `DEPLOY_PHP_BIN` is the PHP **directory** (optional) |
+| `RENOVATE_APP_PRIVATE_KEY` | secret | repository | read from the app's `.pem` file |
+| `RENOVATE_APP_CLIENT_ID`, `RENOVATE_GIT_AUTHOR` | variable | repository | the author is worked out from the app's slug |
+
+It also creates the `production` environment if it's missing, and warns if `DEPLOY_PHP_BIN` points at the `php` binary instead of its directory. It needs `gh auth login`. Organization-level secrets and variables can't be listed, so they may show as missing.
 
 ## GitHub workflows and Renovate (shared)
 
@@ -157,7 +181,7 @@ jobs:
     runs-on: ubuntu-latest
     environment: production
     steps:
-      - uses: layalk/ddev-nights/.github/actions/deploy@v1.5.0
+      - uses: layalk/ddev-nights/.github/actions/deploy@v1.7.0
         with:
           host: ${{ secrets.DEPLOY_HOST }}
           user: ${{ vars.DEPLOY_USER }}
@@ -181,8 +205,9 @@ on:
   workflow_dispatch:
 jobs:
   renovate:
-    uses: layalk/ddev-nights/.github/workflows/renovate.yml@v1.5.0
-    secrets: inherit
+    uses: layalk/ddev-nights/.github/workflows/renovate.yml@v1.7.0
+    secrets:
+      RENOVATE_APP_PRIVATE_KEY: ${{ secrets.RENOVATE_APP_PRIVATE_KEY }}
 ```
 
 The workflow needs these in the calling repo:
@@ -192,15 +217,7 @@ The workflow needs these in the calling repo:
 
 The Renovate GitHub App only needs to be installed on the project repo. Each organization can use its own app.
 
-From an **organization** repo, pass the key by name instead of `secrets: inherit`:
-
-```yaml
-jobs:
-  renovate:
-    uses: layalk/ddev-nights/.github/workflows/renovate.yml@v1.5.0
-    secrets:
-      RENOVATE_APP_PRIVATE_KEY: ${{ secrets.RENOVATE_APP_PRIVATE_KEY }}
-```
+The key is passed by name, not with `secrets: inherit`. `inherit` only works for repos owned by `layalk`, so passing it by name works everywhere.
 
 `renovate.json` in the project:
 

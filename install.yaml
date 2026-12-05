@@ -11,6 +11,9 @@ project_files:
   - nights/browsersync/config.nights-browsersync-autostart.yaml
   - nights/browsersync/Dockerfile.nights-browsersync
   - nights/solr/config.nights-solr.yaml
+  - nights/github/deploy.yml
+  - nights/github/renovate.yml
+  - nights/lib/github.sh
   - nights/templates/settings.local.php
   - nights/templates/settings.local.project.php
   - nights/templates/starterkit.site.yml

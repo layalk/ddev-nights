@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 
 #ddev-generated
-## Description: Turn optional Nights services on or off for this project (redis, solr, browsersync)
-## Usage: nights [status] | nights <redis|solr> <on|off> | nights browsersync <on [--autostart]|off>
-## Example: "ddev nights status"\n"ddev nights redis on"\n"ddev nights solr off"\n"ddev nights browsersync on --autostart"
+## Description: Nights project setup: optional services (redis, solr, browsersync) and GitHub workflows/settings
+## Usage: nights [status] | nights <redis|solr> <on|off> | nights browsersync <on [--autostart]|off> | nights github [--check]
+## Example: "ddev nights status"\n"ddev nights redis on"\n"ddev nights browsersync on --autostart"\n"ddev nights github"\n"ddev nights github --check"
 
 set -euo pipefail
 
@@ -54,6 +54,7 @@ usage() {
   echo "  ddev nights redis on|off"
   echo "  ddev nights solr on|off"
   echo "  ddev nights browsersync on [--autostart]|off"
+  echo "  ddev nights github [--check]     write .github workflows + renovate.json, check/set secrets & variables"
   exit 1
 }
 
@@ -171,5 +172,6 @@ case "${1:-status}" in
   status)      show_status ;;
   redis|solr)  toggle_addon "$1" "${2:-}" ;;
   browsersync) browsersync "${2:-}" "${3:-}" ;;
+  github)      source "${DDEV_DIR}/nights/lib/github.sh"; github_cmd "${2:-}" ;;
   *)           usage ;;
 esac

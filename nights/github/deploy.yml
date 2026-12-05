@@ -1,0 +1,25 @@
+#ddev-generated
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: layalk/ddev-nights/.github/actions/deploy@NIGHTS_VERSION
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          user: ${{ vars.DEPLOY_USER }}
+          port: ${{ vars.DEPLOY_PORT }}
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          path: ${{ secrets.DEPLOY_PATH }}
+          php-bin: ${{ vars.DEPLOY_PHP_BIN }}
