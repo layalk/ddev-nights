@@ -48,7 +48,9 @@ nights_version() {
 
 # --- files -----------------------------------------------------------------------
 
-# install_file <target> <new-content-file>
+# install_file <target> <new-content-file> [managed]
+# With "managed", a target that still carries the #nights-managed marker is
+# updated without asking; without the marker it's customized, so we diff + ask.
 install_file() {
   local target="$1" new="$2" rel="${1#"$DDEV_APPROOT"/}"
   if [ ! -f "$target" ]; then
@@ -57,6 +59,9 @@ install_file() {
     cp "$new" "$target"; echo "  created  $rel"
   elif cmp -s "$target" "$new"; then
     echo "  ok       $rel"
+  elif [ "${3:-}" = "managed" ] && grep -q '#nights-managed' "$target"; then
+    if [ "$CHECK_ONLY" = 1 ]; then echo "  outdated $rel"; PENDING=$((PENDING + 1)); return 0; fi
+    cp "$new" "$target"; echo "  updated  $rel"
   else
     echo "  differs  $rel"
     diff -u --label "$rel (current)" --label "$rel (ddev-nights)" "$target" "$new" | sed 's/^/    /' || true
@@ -69,8 +74,9 @@ write_files() {
   local version="$1" tmp
   tmp="$(mktemp -d)"
   for f in deploy.yml renovate.yml; do
-    sed '/#ddev-generated/d; s/@NIGHTS_VERSION/@'"$version"'/' "${GH_TEMPLATES}/$f" > "$tmp/$f"
-    install_file "${DDEV_APPROOT}/.github/workflows/$f" "$tmp/$f"
+    sed 's|^#ddev-generated$|#nights-managed: written by `ddev nights github`. Remove this line to customize this file.|; s/@NIGHTS_VERSION/@'"$version"'/' \
+      "${GH_TEMPLATES}/$f" > "$tmp/$f"
+    install_file "${DDEV_APPROOT}/.github/workflows/$f" "$tmp/$f" managed
   done
 
   # renovate.json: shared preset + this site's assignees / ignoreDeps.

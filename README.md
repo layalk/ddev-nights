@@ -145,7 +145,8 @@ ddev nights github           # write the files and set missing secrets/variables
 **Files:** it writes `.github/workflows/deploy.yml`, `.github/workflows/renovate.yml` and `renovate.json`, pinned to the installed ddev-nights version.
 
 - **Missing files** are created.
-- **Existing files that differ** are shown as a diff, and it asks before replacing them.
+- **Workflow files that still start with the `#nights-managed` line** are updated without asking, for example to bump `@vX`. Delete that line to customize a workflow. After that, `ddev nights github` shows a diff and asks before replacing it.
+- **`renovate.json`** has no marker, because JSON allows no comments. If it differs, you see a diff and are asked.
 - **`renovate.json`** keeps the site's `assignees`, `ignoreDeps` and any other keys, if the site already uses the shared preset.
 
 **Secrets and variables:** it checks everything the workflows need, using `gh`, and offers to set what's missing.
