@@ -2,8 +2,10 @@ name: nights
 
 project_files:
   - config.nights.yaml
+  - providers/drush.yaml
   - commands/host/nights
   - commands/web/browsersync
+  - commands/web/solr-update-config
   - nights/browsersync/browser-sync.cjs
   - nights/browsersync/config.nights-browsersync.yaml
   - nights/browsersync/config.nights-browsersync-autostart.yaml

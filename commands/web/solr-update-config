@@ -1,0 +1,41 @@
+#!/bin/bash
+
+#ddev-generated
+## Description: Upload the Search API Solr configset to the ddev-solr (Cloud) container; optionally reindex
+## Usage: solr-update-config [server-id] [--reindex]
+## Example: "ddev solr-update-config"\n"ddev solr-update-config solr --reindex"
+## ProjectTypes: drupal,drupal10,drupal11
+
+set -euo pipefail
+
+SERVER="solr"
+REINDEX=0
+for arg in "$@"; do
+  case "$arg" in
+    --reindex) REINDEX=1 ;;
+    -*) echo "Unknown option: $arg"; exit 1 ;;
+    *) SERVER="$arg" ;;
+  esac
+done
+
+if ! getent hosts solr >/dev/null 2>&1; then
+  echo "Solr is not running for this project. Run: ddev nights solr on && ddev restart"
+  exit 1
+fi
+
+if ! drush pm:list --type=module --status=enabled --field=name 2>/dev/null | grep -qx 'search_api_solr_admin'; then
+  echo "search_api_solr_admin is not enabled (needed to upload configsets). Run:"
+  echo "  ddev drush en search_api_solr_admin -y"
+  exit 1
+fi
+
+echo "Uploading configset for Search API server '${SERVER}'..."
+drush --numShards=1 search-api-solr:upload-configset "$SERVER"
+
+if [ "$REINDEX" -eq 1 ]; then
+  echo "Reindexing..."
+  drush search-api:reindex
+  drush search-api:index
+fi
+
+echo "Done."

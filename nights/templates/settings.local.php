@@ -129,7 +129,7 @@ $config['tfa.settings']['enabled'] = FALSE;
 $config['restrict_ip.settings']['enable'] = FALSE;
 
 // Exclude dev modules from config sync.
-$settings['config_exclude_modules'] = ['devel', 'stage_file_proxy', 'twig_vardumper', 'config_override_warn'];
+$settings['config_exclude_modules'] = ['devel', 'stage_file_proxy', 'twig_vardumper', 'config_override_warn', 'search_api_solr_admin'];
 
 /**
  * If there is a local projects settings file, then include it.

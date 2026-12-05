@@ -1,0 +1,47 @@
+#ddev-generated
+# Nights drush provider: ddev pull drush / ddev push drush.
+# Uses the drush alias @${DDEV_SITENAME}.${DRUSH_REMOTE_ALIAS} (from nights/templates/starterkit.site.yml)
+# and the REMOTE_* web_environment variables.
+auth_command:
+  command: |
+    set -eu -o pipefail
+    ssh-add -l >/dev/null || ( echo "Please 'ddev auth ssh' before running this command." && exit 1 )
+
+db_pull_command:
+  command: |
+    # set -x   # You can enable bash debugging output by uncommenting
+    set -eu -o pipefail
+    drush @${DDEV_SITENAME}.${DRUSH_REMOTE_ALIAS} sql:dump --gzip --extra-dump=--no-tablespaces --result-file=${REMOTE_ROOT}/db/${DDEV_SITENAME}.sql
+    scp -P ${REMOTE_PORT} ${REMOTE_USER}@${REMOTE_HOST}:${REMOTE_ROOT}/db/${DDEV_SITENAME}.sql.gz /var/www/html/.ddev/.downloads/db.sql.gz
+    # Don't leave a copy of the production DB on the server.
+    ssh -p ${REMOTE_PORT} ${REMOTE_USER}@${REMOTE_HOST} "rm -f ${REMOTE_ROOT}/db/${DDEV_SITENAME}.sql.gz"
+    # gunzip /var/www/html/.ddev/.downloads/db.sql.gz
+  service: web
+
+files_import_command:
+  command: |
+    # set -x   # You can enable bash debugging output by uncommenting
+    set -eu -o pipefail
+    drush rsync @${DDEV_SITENAME}.${DRUSH_REMOTE_ALIAS}:%files @${DDEV_SITENAME}.dev:%files -y -- --ignore-existing --exclude=styles --exclude=css --exclude=js --exclude=languages --exclude=media-icons --exclude=php --exclude=sync --exclude=translations --exclude=oembed_thumbnails --exclude=embed_buttons
+  service: web
+
+db_push_command:
+  command: |
+    # set -x   # You can enable bash debugging output by uncommenting
+    set -eu -o pipefail
+    drush cr
+    drush sql-sync @${DDEV_SITENAME}.dev @${DDEV_SITENAME}.${DRUSH_REMOTE_ALIAS} --extra-dump=" | awk 'NR==1 {if (/enable the sandbox mode/) next} {print}'" -y
+    drush @${DDEV_SITENAME}.${DRUSH_REMOTE_ALIAS} cim -y
+    drush @${DDEV_SITENAME}.${DRUSH_REMOTE_ALIAS} cr
+    # ls /var/www/html/.ddev >/dev/null # This just refreshes stale NFS if possible
+    # mysqldump db | gzip >/var/www/html/.ddev/.downloads/db_push.sql.gz
+    # scp /var/www/html/.ddev/.downloads/db_push.sql.gz ${REMOTE_USER}@${REMOTE_HOST}:${REMOTE_ROOT}/db/db_push.sql.gz
+  service: web
+
+files_push_command:
+  command: |
+    # set -x   # You can enable bash debugging output by uncommenting
+    set -eu -o pipefail
+    drush rsync @${DDEV_SITENAME}.dev:%files @${DDEV_SITENAME}.${DRUSH_REMOTE_ALIAS}:%files -y -- --exclude=styles --exclude=css --exclude=js --exclude=languages --exclude=media-icons --exclude=php --exclude=sync --exclude=translations --exclude=oembed_thumbnails --exclude=embed_buttons
+  service: web
+

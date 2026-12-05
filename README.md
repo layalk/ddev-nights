@@ -42,6 +42,21 @@ Then run `ddev restart`.
 
 If any of these variables is missing, `replace` puts an empty string where the value should go in the drush alias or the workspace. It doesn't show an error.
 
+## Pull and push: `drush` provider
+
+`providers/drush.yaml` copies the database and files between DDEV and the remote site. It uses the drush alias `@<project>.<DRUSH_REMOTE_ALIAS>`, which the start hooks create, and the `REMOTE_*` variables.
+
+```bash
+ddev auth ssh                 # needed first (the post-start hook already runs it)
+ddev pull drush               # remote DB + files -> local
+ddev pull drush --skip-files  # DB only (stage_file_proxy serves files anyway)
+ddev push drush               # local DB + files -> REMOTE, then cim + cr there
+```
+
+- **`ddev pull drush`:** dumps the remote database to `${REMOTE_ROOT}/db/<project>.sql.gz`, so that folder must exist on the server. It then downloads the dump over scp and deletes it from the server.
+- **Files:** pulling skips files that already exist locally. Pushing and pulling both skip generated folders (styles, css, js, php, translations, …).
+- **`ddev push drush`** overwrites the remote database. Only use it on sites where that's intended.
+
 ## Optional services: `ddev nights`
 
 Redis, Solr and Browsersync are **off** unless you turn them on in a project. Turning one on or off changes files in that project's `.ddev`. Commit those files so everyone working on the repo gets the same setup.
@@ -66,11 +81,17 @@ Then, one time per project:
 
 ```bash
 ddev drush en search_api_solr_admin -y
-ddev drush --numShards=1 search-api-solr:upload-configset solr   # solr = Search API server ID
-ddev drush search-api:reindex && ddev drush search-api:index
+ddev solr-update-config --reindex   # upload configset + reindex (server ID defaults to solr)
 ```
 
-After you update `search_api_solr`, upload the configset again with the same command. You don't need to download a zip or restart DDEV.
+Whenever you update `search_api_solr`, upload the configset again:
+
+```bash
+ddev solr-update-config               # Search API server "solr"
+ddev solr-update-config solr --reindex
+```
+
+You don't need to download a zip or restart DDEV.
 
 **Switching from `ddev/ddev-drupal-solr`.** When you change Solr's major version, the old index can't be reused, so delete its volume:
 
