@@ -49,14 +49,40 @@ Redis, Solr and Browsersync are **off** unless you turn them on in a project. Tu
 ```bash
 ddev nights                              # same as `ddev nights status`
 ddev nights redis on|off                 # runs `ddev add-on get ddev/ddev-redis` / `ddev add-on remove redis`
-ddev nights solr on|off                  # runs `ddev add-on get ddev/ddev-drupal-solr` / `ddev add-on remove solr`
+ddev nights solr on|off                  # runs `ddev add-on get ddev/ddev-solr` / `ddev add-on remove solr`
 ddev nights browsersync on [--autostart]|off
 ddev restart
 ```
 
 **Redis**: turning it off with `ddev add-on remove redis` also deletes `web/sites/default/settings.ddev.redis.php`, so Drupal stops trying to connect to Redis. Don't delete the Redis files by hand.
 
-**Solr**: turning it off removes the Solr container. The index data stays in a Docker volume until you delete it. If the project uses Search API with a Solr server, searching fails while Solr is off. If you customized `.ddev/solr/conf`, delete the `#ddev-generated` lines in those files first, or removing the add-on deletes them.
+**Solr**: Nights uses [ddev/ddev-solr](https://github.com/ddev/ddev-solr), which runs Solr in Cloud mode and needs DDEV v1.25.5 or later. `ddev nights solr on` does three things:
+
+- pins the Solr version to `solr:9` in `.ddev/.env.solr` (commit this file). To change it, edit that file and run `ddev nights solr on` again.
+- installs the add-on.
+- adds `.ddev/config.nights-solr.yaml`, which sets `SOLR_CONNECTOR=solr_cloud_basic_auth`, `SOLR_USERNAME=solr` and `SOLR_PASSWORD=SolrRocks` for the web container. These are read by `web/sites/default/settings.solr.php`, so DDEV connects to the Solr container while production keeps its own settings.
+
+Then, one time per project:
+
+```bash
+ddev drush en search_api_solr_admin -y
+ddev drush --numShards=1 search-api-solr:upload-configset solr   # solr = Search API server ID
+ddev drush search-api:reindex && ddev drush search-api:index
+```
+
+After you update `search_api_solr`, upload the configset again with the same command. You don't need to download a zip or restart DDEV.
+
+**Switching from `ddev/ddev-drupal-solr`.** When you change Solr's major version, the old index can't be reused, so delete its volume:
+
+```bash
+ddev nights solr off
+rm -rf .ddev/solr                       # old standalone conf
+ddev utility delete-volume solr
+ddev nights solr on
+ddev restart
+```
+
+Then follow the one-time steps above.
 
 **Browsersync**: once it's on, start it with `ddev browsersync` and open `https://<project>.ddev.site:3443`. It watches CSS, JS and Twig files in custom themes and modules. To change what it watches, edit `.ddev/nights/browsersync/browser-sync.cjs` and delete the `#ddev-generated` line so the next install doesn't overwrite your changes. Don't install this together with `ddev/ddev-browsersync`. If that add-on is already in the project, remove it first: `ddev add-on remove ddev-browsersync`.
 

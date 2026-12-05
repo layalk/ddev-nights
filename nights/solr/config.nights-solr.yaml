@@ -1,0 +1,7 @@
+#ddev-generated
+# Enabled by `ddev nights solr on`. Points Search API (via settings.solr.php)
+# at the ddev/ddev-solr Cloud container. Local only; production is unaffected.
+web_environment:
+  - SOLR_CONNECTOR=solr_cloud_basic_auth
+  - SOLR_USERNAME=solr
+  - SOLR_PASSWORD=SolrRocks

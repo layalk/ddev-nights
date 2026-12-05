@@ -8,6 +8,7 @@ project_files:
   - nights/browsersync/config.nights-browsersync.yaml
   - nights/browsersync/config.nights-browsersync-autostart.yaml
   - nights/browsersync/Dockerfile.nights-browsersync
+  - nights/solr/config.nights-solr.yaml
   - nights/templates/settings.local.php
   - nights/templates/settings.local.project.php
   - nights/templates/starterkit.site.yml
@@ -41,7 +42,7 @@ post_install_actions:
 
 removal_actions:
   - |
-    #ddev-description:Remove Nights Browsersync files enabled in this project
-    for f in config.nights-browsersync.yaml config.nights-browsersync-autostart.yaml web-build/Dockerfile.nights-browsersync; do
+    #ddev-description:Remove Nights Browsersync/Solr files enabled in this project
+    for f in config.nights-browsersync.yaml config.nights-browsersync-autostart.yaml web-build/Dockerfile.nights-browsersync config.nights-solr.yaml; do
       if [ -f "$f" ] && grep -q '#ddev-generated' "$f"; then rm -f "$f"; fi
     done

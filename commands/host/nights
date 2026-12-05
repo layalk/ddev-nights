@@ -13,13 +13,18 @@ DDEV_DIR="${DDEV_APPROOT}/.ddev"
 addon_info() {
   case "$1" in
     redis) echo "redis ddev/ddev-redis" ;;
-    solr)  echo "solr ddev/ddev-drupal-solr" ;;
+    solr)  echo "solr ddev/ddev-solr" ;;
     *)     return 1 ;;
   esac
 }
 
 addon_installed() {
   [ -f "${DDEV_DIR}/addon-metadata/$1/manifest.yaml" ]
+}
+
+# The old ddev/ddev-drupal-solr add-on uses the same name ("solr").
+legacy_solr_installed() {
+  grep -qs 'repository: ddev/ddev-drupal-solr' "${DDEV_DIR}/addon-metadata/solr/manifest.yaml"
 }
 
 remove_generated() {
@@ -47,7 +52,7 @@ BS_CONFIG="${DDEV_DIR}/config.nights-browsersync.yaml"
 BS_AUTOSTART="${DDEV_DIR}/config.nights-browsersync-autostart.yaml"
 BS_DOCKERFILE="${DDEV_DIR}/web-build/Dockerfile.nights-browsersync"
 
-browsersync_status() {
+browsersync_state() {
   if [ -f "$BS_CONFIG" ]; then
     if [ -f "$BS_AUTOSTART" ]; then echo "on (autostart)"; else echo "on"; fi
   else
@@ -71,7 +76,7 @@ browsersync() {
       else
         remove_generated "$BS_AUTOSTART"
       fi
-      echo "browsersync: $(browsersync_status). Run 'ddev restart' to apply."
+      echo "browsersync: $(browsersync_state). Run 'ddev restart' to apply."
       ;;
     off)
       remove_generated "$BS_CONFIG"
@@ -84,11 +89,27 @@ browsersync() {
 }
 
 # --- Upstream add-ons (redis, solr) ------------------------------------------
+SOLR_IMAGE_DEFAULT="solr:9"
+SOLR_ENV_FILE="${DDEV_DIR}/.env.solr"
+SOLR_CONFIG="${DDEV_DIR}/config.nights-solr.yaml"
+
 toggle_addon() {
   local feature="$1" action="${2:-}" name repo
   read -r name repo < <(addon_info "$feature")
   case "$action" in
     on)
+      if [ "$feature" = "solr" ]; then
+        if legacy_solr_installed; then
+          echo "The old ddev/ddev-drupal-solr add-on is installed. Switch with:"
+          echo "  ddev nights solr off && rm -rf .ddev/solr && ddev utility delete-volume solr && ddev nights solr on"
+          exit 1
+        fi
+        # Pin the Solr major version (committed in .ddev/.env.solr) unless already set.
+        if ! grep -qs '^SOLR_BASE_IMAGE=' "$SOLR_ENV_FILE"; then
+          ddev dotenv set .ddev/.env.solr --solr-base-image="$SOLR_IMAGE_DEFAULT"
+        fi
+        cp "${DDEV_DIR}/nights/solr/config.nights-solr.yaml" "$SOLR_CONFIG"
+      fi
       if addon_installed "$name"; then
         echo "${feature}: already on."
       else
@@ -101,23 +122,36 @@ toggle_addon() {
       else
         echo "${feature}: already off."
       fi
+      if [ "$feature" = "solr" ]; then
+        remove_generated "$SOLR_CONFIG"
+      fi
       ;;
     *) usage ;;
   esac
 }
 
-status() {
-  local feature name state
-  for feature in redis solr; do
-    read -r name _ < <(addon_info "$feature")
-    if addon_installed "$name"; then state="on"; else state="off"; fi
-    printf '%-12s %s\n' "$feature" "$state"
-  done
-  printf '%-12s %s\n' "browsersync" "$(browsersync_status)"
+solr_state() {
+  if legacy_solr_installed; then
+    echo "on (legacy ddev-drupal-solr; switch: ddev nights solr off, then on)"
+  elif addon_installed solr; then
+    local image
+    image="$(grep -s '^SOLR_BASE_IMAGE=' "$SOLR_ENV_FILE" | cut -d= -f2 | tr -d '"' || true)"
+    echo "on (${image:-default image})"
+  else
+    echo "off"
+  fi
+}
+
+show_status() {
+  local redis_state="off"
+  if addon_installed redis; then redis_state="on"; fi
+  printf '%-12s %s\n' "redis" "$redis_state"
+  printf '%-12s %s\n' "solr" "$(solr_state)"
+  printf '%-12s %s\n' "browsersync" "$(browsersync_state)"
 }
 
 case "${1:-status}" in
-  status)      status ;;
+  status)      show_status ;;
   redis|solr)  toggle_addon "$1" "${2:-}" ;;
   browsersync) browsersync "${2:-}" "${3:-}" ;;
   *)           usage ;;
