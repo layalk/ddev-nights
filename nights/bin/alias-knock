@@ -1,0 +1,8 @@
+#!/bin/bash
+#ddev-generated
+# Post-start: when REMOTE_KNOCK is set, make the remote drush alias connect
+# through nights/bin/ssh-knock, so every `drush @<site>.<alias> ...` knocks first.
+f="$1"
+[ -n "${REMOTE_KNOCK:-}" ] && [ -f "$f" ] || exit 0
+grep -q 'ssh-knock' "$f" && exit 0
+sed -i "s|^\(    options: '-p [0-9]*\)'\$|\1 -o ProxyCommand=\"bash /var/www/html/.ddev/nights/bin/ssh-knock %h %p\"'|" "$f"

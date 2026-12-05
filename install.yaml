@@ -15,6 +15,8 @@ project_files:
   - nights/github/renovate.yml
   - nights/lib/github.sh
   - nights/lib/env.sh
+  - nights/bin/ssh-knock
+  - nights/bin/alias-knock
   - nights/env/base.env
   - nights/env/redis.env
   - nights/env/solr.env

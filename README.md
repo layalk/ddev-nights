@@ -58,7 +58,7 @@ ddev push drush               # local DB + files -> REMOTE, then cim + cr there
   web_environment:
     - REMOTE_KNOCK=6262,5120,7355
   ```
-  Every `ddev pull`/`push` then knocks on `REMOTE_HOST` before connecting.
+  Every `ddev pull`/`push` then knocks on `REMOTE_HOST` before connecting. The start hook also adds an SSH `ProxyCommand` (`nights/bin/ssh-knock`) to the remote drush alias, so any `ddev drush @<project>.<alias> …` (`ssh`, `rsync`, `sql:dump`…) knocks first.
 
 ## Optional services: `ddev nights`
 

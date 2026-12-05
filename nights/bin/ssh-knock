@@ -1,0 +1,11 @@
+#!/bin/bash
+#ddev-generated
+# SSH ProxyCommand for servers behind port knocking: knock on the host with the
+# ports in REMOTE_KNOCK (comma-separated), then connect. Used by the drush alias:
+#   ProxyCommand="bash /var/www/html/.ddev/nights/bin/ssh-knock %h %p"
+host="$1" port="$2"
+if [ -n "${REMOTE_KNOCK:-}" ]; then
+  knock -d 200 "$host" ${REMOTE_KNOCK//,/ } >&2
+  sleep 1
+fi
+exec nc "$host" "$port"
