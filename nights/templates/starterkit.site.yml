@@ -1,0 +1,17 @@
+#ddev-generated
+dev:
+ paths:
+   files: /var/www/html/web/sites/default/files
+ root: /var/www/html
+ uri: NAME.ddev.site
+
+DRUSH_REMOTE_ALIAS:
+  host: REMOTE_HOST
+  paths:
+    files: REMOTE_ROOT/web/sites/default/files
+    drush-script: REMOTE_ROOT/vendor/bin/drush
+  root: REMOTE_ROOT
+  uri: REMOTE_URI
+  user: REMOTE_USER
+  ssh:
+    options: '-p REMOTE_PORT'

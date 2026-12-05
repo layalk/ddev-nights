@@ -1,0 +1,29 @@
+name: nights
+
+project_files:
+  - config.nights.yaml
+  - nights/browsersync-autostart.yaml
+  - nights/templates/settings.local.php
+  - nights/templates/settings.local.project.php
+  - nights/templates/starterkit.site.yml
+  - nights/templates/starterkit.code-workspace
+
+dependencies:
+  - ddev/ddev-browsersync
+  - ddev/ddev-redis
+  - ddev/ddev-drupal-solr
+  - UltraBob/ddev-drupal-code-quality
+
+ddev_version_constraint: '>= v1.24.3'
+
+post_install_actions:
+  - |
+    #ddev-description:Check required web_environment variables
+    missing=""
+    for v in REMOTE_HOST REMOTE_URI REMOTE_ROOT REMOTE_USER REMOTE_PORT DRUSH_REMOTE_ALIAS LOCAL_ROOT STAGE_FILE_PROXY_URL; do
+      grep -q "${v}=" config*.yaml 2>/dev/null || missing="$missing $v"
+    done
+    if [ -n "$missing" ]; then
+      echo "Nights: add these to web_environment in .ddev/config.yaml:$missing"
+    fi
+    echo "Nights: run 'ddev restart' to apply."

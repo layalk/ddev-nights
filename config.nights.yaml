@@ -1,0 +1,25 @@
+#ddev-generated
+# Nights add-on hooks. Remove the line above to customize this file per project.
+hooks:
+  pre-start:
+    - exec-host: "mkdir -p web/sites/default drush/sites .vscode"
+    - exec-host: "cp .ddev/nights/templates/settings.local.php web/sites/default/settings.local.php"
+    - exec-host: "cp .ddev/nights/templates/starterkit.site.yml drush/sites/${DDEV_SITENAME}.site.yml"
+    - exec-host: "cp .ddev/nights/templates/starterkit.code-workspace .vscode/${DDEV_SITENAME}.code-workspace"
+  post-start:
+    - exec-host: "ddev auth ssh"
+    - exec: replace "NAME" "${DDEV_SITENAME}"
+            "REMOTE_HOST" "${REMOTE_HOST}"
+            "REMOTE_URI" "${REMOTE_URI}"
+            "REMOTE_ROOT" "${REMOTE_ROOT}"
+            "REMOTE_USER" "${REMOTE_USER}"
+            "REMOTE_PORT" "${REMOTE_PORT}"
+            "DRUSH_REMOTE_ALIAS" "${DRUSH_REMOTE_ALIAS}" -- drush/sites/${DDEV_SITENAME}.site.yml
+    - exec: replace "LOCAL_ROOT" "${LOCAL_ROOT}" -- .vscode/${DDEV_SITENAME}.code-workspace
+    - exec: drush php:eval "\Drupal::keyValue('development_settings')->setMultiple(['disable_rendered_output_cache_bins' => TRUE, 'twig_debug' => TRUE, 'twig_cache_disable' => TRUE]);"
+  post-import-db:
+    - exec: "drush cr"
+    - exec: drush php:eval "\Drupal::keyValue('development_settings')->setMultiple(['disable_rendered_output_cache_bins' => TRUE, 'twig_debug' => TRUE, 'twig_cache_disable' => TRUE]);"
+    - exec: "drush en stage_file_proxy -y"
+    - exec: "drush sset system.maintenance_mode 0"
+    - exec: "drush uli"

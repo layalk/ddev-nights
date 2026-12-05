@@ -1,0 +1,83 @@
+// #ddev-generated
+{
+  "folders": [
+    {
+      "name": "Root",
+      "path": "LOCAL_ROOT"
+    },
+    {
+      "name": "nights",
+      "path": "LOCAL_ROOT/web/themes/custom/nights"
+    },
+    {
+      "name": "Custom Modules",
+      "path": "LOCAL_ROOT/web/modules/custom"
+    }
+  ],
+  "settings": {
+    "js/ts.validate.enabled": true,
+    "js/ts.format.enabled": true,
+
+    // JS/YAML: Drupal core's ESLint + rules (web/core), same as `ddev eslint`.
+    // Install with `npm run core:install` (web/core/node_modules).
+    "eslint.enable": true,
+    "eslint.runtime": "node",
+    "eslint.nodePath": "LOCAL_ROOT/web/core/node_modules",
+    "eslint.workingDirectories": [
+      {
+        "directory": "LOCAL_ROOT",
+        "changeProcessCWD": true
+      }
+    ],
+    "eslint.options": {
+      "overrideConfigFile": "LOCAL_ROOT/.eslintrc.passing.json",
+      "useEslintrc": false,
+      "resolvePluginsRelativeTo": "LOCAL_ROOT/web/core"
+    },
+    "eslint.validate": ["javascript", "yaml"],
+    "eslint.format.enable": true,
+
+    // CSS: Drupal core's Stylelint + rules, same as `ddev stylelint`.
+    "stylelint.stylelintPath": "LOCAL_ROOT/web/core/node_modules/stylelint",
+    "stylelint.configFile": "LOCAL_ROOT/.stylelintrc.json",
+    "stylelint.configBasedir": "LOCAL_ROOT",
+    "stylelint.validate": ["css", "postcss"],
+    "css.validate": false,
+
+    // Prettier: core's binary and config.
+    "prettier.prettierPath": "LOCAL_ROOT/web/core/node_modules/prettier",
+    "prettier.configPath": "LOCAL_ROOT/web/core/.prettierrc.json",
+    "prettier.ignorePath": "LOCAL_ROOT/.prettierignore",
+
+    "[javascript]": {
+      "editor.defaultFormatter": "dbaeumer.vscode-eslint"
+    },
+    "[css]": {
+      "editor.defaultFormatter": "esbenp.prettier-vscode"
+    },
+    "editor.codeActionsOnSave": {
+      "source.fixAll.eslint": "explicit",
+      "source.fixAll.stylelint": "explicit"
+    },
+
+    // PHP: drupal-code-quality shims (run inside DDEV).
+    "php.validate.enable": true,
+    "php.validate.executablePath": "LOCAL_ROOT/.ddev/drupal-code-quality/tooling/bin/php",
+    "phpsab.executablePathCS": "LOCAL_ROOT/.ddev/drupal-code-quality/tooling/bin/phpcs",
+    "phpsab.executablePathCBF": "LOCAL_ROOT/.ddev/drupal-code-quality/tooling/bin/phpcbf",
+    "phpsab.snifferEnable": true,
+    "phpsab.fixerEnable": true,
+    "phpsab.snifferShowSources": true,
+    "phpstan.binPath": "LOCAL_ROOT/.ddev/drupal-code-quality/tooling/bin/phpstan",
+    "phpstan.rootDir": "LOCAL_ROOT",
+    "phpstan.configFile": "LOCAL_ROOT/phpstan.neon",
+    "intelephense.environment.phpVersion": "8.4",
+
+    "workbench.colorCustomizations": {
+      "activityBar.foreground": "#fff",
+      "activityBar.inactiveForeground": "#ffffffcc",
+      "activityBar.background": "#0077C0",
+      "activityBar.inactiveBackground": "#0077C0cc"
+    }
+  }
+}
