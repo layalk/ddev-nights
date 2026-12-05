@@ -1,0 +1,6 @@
+#ddev-generated
+# Enabled by `ddev nights-browsersync on --autostart`.
+hooks:
+  post-start:
+    - exec-host: bash -c "ddev browsersync &"
+    - exec-host: ddev launch :3443

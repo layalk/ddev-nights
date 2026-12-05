@@ -1,0 +1,47 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "Nights Drupal sites: Composer only, majors off, contrib and core grouped.",
+  "extends": ["config:recommended"],
+  "branchPrefix": "deps/",
+  "labels": ["dependencies"],
+  "assignees": ["layalk"],
+  "prHourlyLimit": 0,
+  "rangeStrategy": "update-lockfile",
+  "timezone": "Asia/Beirut",
+  "enabledManagers": ["composer"],
+  "packageRules": [
+    {
+      "matchPackageNames": ["php"],
+      "enabled": false
+    },
+    {
+      "groupName": "Major all - skipped to update manually",
+      "matchDatasources": ["packagist"],
+      "matchUpdateTypes": ["major"],
+      "enabled": false
+    },
+    {
+      "groupName": "Minor and Patch Contrib",
+      "groupSlug": "minor-patch-contrib",
+      "matchDatasources": ["packagist"],
+      "separateMinorPatch": false,
+      "matchPackageNames": [
+        "!drupal/core-composer-scaffold",
+        "!drupal/core-project-message",
+        "!drupal/core-recommended"
+      ]
+    },
+    {
+      "groupName": "Minor and Patch Core",
+      "groupSlug": "minor-patch-core",
+      "schedule": ["before 2am"],
+      "matchDatasources": ["packagist"],
+      "matchUpdateTypes": ["patch", "minor"],
+      "matchPackageNames": [
+        "drupal/core-composer-scaffold",
+        "drupal/core-project-message",
+        "drupal/core-recommended"
+      ]
+    }
+  ]
+}

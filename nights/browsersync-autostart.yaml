@@ -1,7 +1,0 @@
-#ddev-generated
-# Optional: start Browsersync and open it on every `ddev start`.
-# To enable, copy to .ddev/config.nights-browsersync.yaml and run `ddev restart`.
-hooks:
-  post-start:
-    - exec-host: bash -c "ddev browsersync &"
-    - exec-host: ddev launch :3001
