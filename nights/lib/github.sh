@@ -93,6 +93,8 @@ if old.get("ignoreDeps"):
     new["ignoreDeps"] = old["ignoreDeps"]
 # Keep any other site-specific keys from a renovate.json that already uses the preset.
 if preset in old.get("extends", []):
+    # Keep extra presets the site added, after the shared one.
+    new["extends"] = [preset] + [e for e in old["extends"] if e != preset]
     for k, v in old.items():
         new.setdefault(k, v)
 # Short lists on one line (as written by hand); nested objects indented.
