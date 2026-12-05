@@ -5,3 +5,4 @@ web_environment:
   - SOLR_CONNECTOR=solr_cloud_basic_auth
   - SOLR_USERNAME=solr
   - SOLR_PASSWORD=SolrRocks
+  - SOLR_VERSION=9

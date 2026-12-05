@@ -34,7 +34,7 @@ drush --numShards=1 search-api-solr:upload-configset "$SERVER"
 
 if [ "$REINDEX" -eq 1 ]; then
   echo "Reindexing..."
-  drush search-api:reindex
+  drush search-api:reset-tracker
   drush search-api:index
 fi
 

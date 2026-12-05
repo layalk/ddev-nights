@@ -75,7 +75,7 @@ ddev restart
 
 - pins the Solr version to `solr:9` in `.ddev/.env.solr` (commit this file). It also adds the `scripting` module to `SOLR_MODULES`, because Search API Solr configsets use `solr.XSLTResponseWriter`, which Solr 9 moved into that module. To change either setting, edit that file and run `ddev nights solr on` again.
 - installs the add-on.
-- adds `.ddev/config.nights-solr.yaml`, which sets `SOLR_CONNECTOR=solr_cloud_basic_auth`, `SOLR_USERNAME=solr` and `SOLR_PASSWORD=SolrRocks` for the web container. These are read by `web/sites/default/settings.solr.php`, so DDEV connects to the Solr container while production keeps its own settings.
+- adds `.ddev/config.nights-solr.yaml`, which sets `SOLR_CONNECTOR=solr_cloud_basic_auth`, `SOLR_USERNAME=solr`, `SOLR_PASSWORD=SolrRocks` and `SOLR_VERSION=9` for the web container. These are read by `web/sites/default/settings.solr.php`, so DDEV connects to the Solr container while production keeps its own settings.
 
 **If the project loads `.env` and lets it override existing variables** (for example `load.environment.php` with `bootEnv(..., TRUE)`), any `SOLR_*` lines in `.env` replace the values from `config.nights-solr.yaml`. In that case, put the Cloud values in the project's local `.env`, which is git-ignored, so production keeps its own:
 
@@ -83,7 +83,10 @@ ddev restart
 SOLR_CONNECTOR=solr_cloud_basic_auth
 SOLR_USERNAME=solr
 SOLR_PASSWORD=SolrRocks
+SOLR_VERSION=9
 ```
+
+`SOLR_VERSION` is used by `settings.solr.php` to pin `solr_version` on the Search API server. If it isn't set, Search API Solr tries to detect the version from the collection. Before the collection exists, that fails, and the module builds the configset from Solr 8 templates. Solr 9 then refuses to create the core (`Caused by: solr.XSLTResponseWriter`).
 
 Then, one time per project:
 
