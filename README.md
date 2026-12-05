@@ -11,15 +11,11 @@ DDEV add-on for Nights Drupal projects. It installs:
 
 - DDEV v1.24.3 or later.
 - The project requires `drupal/stage_file_proxy` in Composer. The post-import hook enables it.
-- This repo is private. Use one of these to install it:
-  - a GitHub token that can read the repo, exported as `DDEV_GITHUB_TOKEN`
-  - a local clone of the repo
 
 ## Install
 
 ```bash
-export DDEV_GITHUB_TOKEN=github_pat_xxx   # put this in your shell profile
-ddev add-on get <owner>/ddev-nights
+ddev add-on get layalk/ddev-nights
 # or from a local clone:
 ddev add-on get /path/to/ddev-nights
 ```
@@ -126,7 +122,7 @@ Every file this add-on installs begins with a `#ddev-generated` line. Files that
 
 ## Updating
 
-Tag releases (`v1.0.0`, …). Projects can then pin a version:
+Tag releases (`v1.0.0`, …). Projects reference the workflows by tag (`@v1.4.0`) and can pin the add-on version:
 
 ```bash
 ddev add-on get <owner>/ddev-nights --version v1.0.0
@@ -149,7 +145,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   deploy:
-    uses: layalk/ddev-nights/.github/workflows/deploy.yml@v1.1.0
+    uses: layalk/ddev-nights/.github/workflows/deploy.yml@v1.4.0
     secrets: inherit
 ```
 
@@ -170,7 +166,7 @@ on:
   workflow_dispatch:
 jobs:
   renovate:
-    uses: layalk/ddev-nights/.github/workflows/renovate.yml@v1.1.0
+    uses: layalk/ddev-nights/.github/workflows/renovate.yml@v1.4.0
     secrets: inherit
 ```
 
@@ -179,17 +175,16 @@ The workflow needs these in the calling repo:
 - secret: `RENOVATE_APP_PRIVATE_KEY`
 - variables: `RENOVATE_APP_CLIENT_ID`, `RENOVATE_GIT_AUTHOR`
 
-The Renovate GitHub App must be installed on the project repo and on `ddev-nights`.
+The Renovate GitHub App only needs to be installed on the project repo. Each organization can use its own app.
 
 `renovate.json` in the project:
 
 ```json
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["local>layalk/ddev-nights//renovate/drupal"]
+  "extends": ["github>layalk/ddev-nights//renovate/drupal"],
+  "assignees": ["your-github-user"]
 }
 ```
 
-Put rules that only apply to one project (for example `ignoreDeps`) in that project's `renovate.json`.
-
-**One-time setup**: this repo is private, so other repos can't use its workflows until you allow it. Go to Settings → Actions → General → Access and choose **"Accessible from repositories owned by 'layalk'"**.
+Put rules that only apply to one project (for example `assignees` and `ignoreDeps`) in that project's `renovate.json`.

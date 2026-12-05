@@ -36,12 +36,19 @@ post_install_actions:
       rm -f commands/host/nights-browsersync
     fi
   - |
-    #ddev-description:Re-mark enabled Nights files (#ddev-generated -> #nights-managed)
-    for f in config.nights-browsersync.yaml config.nights-browsersync-autostart.yaml web-build/Dockerfile.nights-browsersync config.nights-solr.yaml; do
-      if [ -f "$f" ] && grep -q '#ddev-generated' "$f"; then
-        sed -i 's/#ddev-generated/#nights-managed/' "$f"
+    #ddev-description:Refresh enabled Nights files from this version
+    # Only files still marked #nights-managed (or #ddev-generated from older
+    # versions) are refreshed; files without a marker are customized and kept.
+    refresh() {
+      src="$1"; dest="$2"
+      if [ -f "$dest" ] && grep -qE '#nights-managed|#ddev-generated' "$dest"; then
+        sed 's/#ddev-generated/#nights-managed/' "$src" > "$dest"
       fi
-    done
+    }
+    refresh nights/browsersync/config.nights-browsersync.yaml config.nights-browsersync.yaml
+    refresh nights/browsersync/config.nights-browsersync-autostart.yaml config.nights-browsersync-autostart.yaml
+    refresh nights/browsersync/Dockerfile.nights-browsersync web-build/Dockerfile.nights-browsersync
+    refresh nights/solr/config.nights-solr.yaml config.nights-solr.yaml
   - |
     #ddev-description:Check required web_environment variables
     missing=""

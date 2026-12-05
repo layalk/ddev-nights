@@ -4,7 +4,6 @@
   "extends": ["config:recommended"],
   "branchPrefix": "deps/",
   "labels": ["dependencies"],
-  "assignees": ["layalk"],
   "prHourlyLimit": 0,
   "rangeStrategy": "update-lockfile",
   "timezone": "Asia/Beirut",
