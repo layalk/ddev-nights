@@ -1,0 +1,81 @@
+name: Nights deploy
+description: >
+  Deploy a Nights Drupal site over SSH: DB backup, git reset, composer install,
+  drush deploy. Runs inside the caller's job, so the caller can use its own
+  `environment:` and pass that environment's secrets and variables.
+
+inputs:
+  host:
+    description: SSH host (e.g. secrets.DEPLOY_HOST).
+    required: true
+  user:
+    description: SSH user (e.g. vars.DEPLOY_USER).
+    required: true
+  port:
+    description: SSH port (e.g. vars.DEPLOY_PORT).
+    required: false
+    default: "22"
+  key:
+    description: SSH private key (e.g. secrets.DEPLOY_SSH_KEY).
+    required: true
+  path:
+    description: Absolute path of the site checkout on the server (e.g. secrets.DEPLOY_PATH).
+    required: true
+  php-bin:
+    description: Directory added to PATH first, for the PHP version to use (e.g. vars.DEPLOY_PHP_BIN).
+    required: false
+    default: ""
+  branch:
+    description: Branch to reset the server checkout to.
+    required: false
+    default: main
+  keep-backups:
+    description: Number of pre-deploy DB backups to keep.
+    required: false
+    default: "10"
+
+runs:
+  using: composite
+  steps:
+    - name: Deploy over SSH
+      uses: appleboy/ssh-action@v1
+      with:
+        host: ${{ inputs.host }}
+        username: ${{ inputs.user }}
+        port: ${{ inputs.port }}
+        key: ${{ inputs.key }}
+        script: |
+          set -euo pipefail
+          export PATH="${{ inputs.php-bin }}:$HOME/bin:$PATH"
+          export COMPOSER_MAX_PARALLEL_HTTP=4
+          export COMPOSER_MAX_PARALLEL_PROCESSES=1
+          BACKUPS="$HOME/backups/$(basename "${{ inputs.path }}")"
+
+          cd "${{ inputs.path }}"
+          php -v | head -n 1
+          composer --version
+          vendor/bin/drush --version
+
+          # Backup DB before anything changes
+          mkdir -p "$BACKUPS"
+          vendor/bin/drush sql:dump --gzip --result-file="$BACKUPS/pre-deploy-$(date +%Y%m%d-%H%M%S).sql"
+          ls -lh "$BACKUPS" | tail -n 3
+
+          # Drupal makes sites/default and settings*.php read-only.
+          # Unlock them so git and scaffold can update them; re-locked at the end.
+          LOCK="web/sites/default web/sites/default/settings*.php web/sites/default/services*.yml"
+          chmod u+w $LOCK 2>/dev/null || true
+          trap 'chmod a-w $LOCK 2>/dev/null || true' EXIT
+
+          # Get latest code
+          git fetch origin "${{ inputs.branch }}"
+          git reset --hard "origin/${{ inputs.branch }}"
+
+          # Dependencies
+          composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader
+
+          # Drupal: updb -> cr -> cim -> cr -> deploy hooks
+          vendor/bin/drush deploy -y
+
+          # Keep only the last N backups (never fail the deploy over this)
+          ls -1t "$BACKUPS"/pre-deploy-* 2>/dev/null | tail -n +$(( ${{ inputs.keep-backups }} + 1 )) | xargs -r rm -- || true

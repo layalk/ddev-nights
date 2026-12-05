@@ -122,7 +122,7 @@ Every file this add-on installs begins with a `#ddev-generated` line. Files that
 
 ## Updating
 
-Tag releases (`v1.0.0`, …). Projects reference the workflows by tag (`@v1.4.0`) and can pin the add-on version:
+Tag releases (`v1.0.0`, …). Projects reference the deploy action and Renovate workflow by tag (`@v1.5.0`) and can pin the add-on version:
 
 ```bash
 ddev add-on get <owner>/ddev-nights --version v1.0.0
@@ -132,7 +132,9 @@ ddev add-on get <owner>/ddev-nights --version v1.0.0
 
 This repo also contains two reusable workflows and a Renovate preset. They are not installed by `ddev add-on get`. Each project references them from its own files.
 
-**Deploy**: `.github/workflows/deploy.yml` in the project:
+**Deploy**: a composite action, `layalk/ddev-nights/.github/actions/deploy`. It runs inside the project's own job, so the project chooses the `environment:` and passes that environment's secrets and variables. This works for repos in any account or organization, and for several environments (staging, production, …) in one workflow.
+
+`.github/workflows/deploy.yml` in the project:
 
 ```yaml
 name: Deploy
@@ -145,16 +147,22 @@ concurrency:
   cancel-in-progress: false
 jobs:
   deploy:
-    uses: layalk/ddev-nights/.github/workflows/deploy.yml@v1.4.0
-    secrets: inherit
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: layalk/ddev-nights/.github/actions/deploy@v1.5.0
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          user: ${{ vars.DEPLOY_USER }}
+          port: ${{ vars.DEPLOY_PORT }}
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          path: ${{ secrets.DEPLOY_PATH }}
+          php-bin: ${{ vars.DEPLOY_PHP_BIN }}
+          # branch: main         # optional
+          # keep-backups: "10"   # optional
 ```
 
-The workflow needs these in the calling repo:
-
-- secrets: `DEPLOY_HOST`, `DEPLOY_PATH`, `DEPLOY_SSH_KEY`
-- variables: `DEPLOY_USER`, `DEPLOY_PORT`, `DEPLOY_PHP_BIN`
-
-It deploys to the `production` environment by default. Pass inputs to change the environment or branch: `with: { environment: staging, branch: develop }`.
+The secrets and variables can be repository-level or set on the environment. For a second environment, add another job with its own `environment:` and, if needed, its own `branch:`.
 
 **Renovate**: `.github/workflows/renovate.yml` in the project:
 
@@ -166,7 +174,7 @@ on:
   workflow_dispatch:
 jobs:
   renovate:
-    uses: layalk/ddev-nights/.github/workflows/renovate.yml@v1.4.0
+    uses: layalk/ddev-nights/.github/workflows/renovate.yml@v1.5.0
     secrets: inherit
 ```
 
@@ -176,6 +184,16 @@ The workflow needs these in the calling repo:
 - variables: `RENOVATE_APP_CLIENT_ID`, `RENOVATE_GIT_AUTHOR`
 
 The Renovate GitHub App only needs to be installed on the project repo. Each organization can use its own app.
+
+From an **organization** repo, pass the key by name instead of `secrets: inherit`:
+
+```yaml
+jobs:
+  renovate:
+    uses: layalk/ddev-nights/.github/workflows/renovate.yml@v1.5.0
+    secrets:
+      RENOVATE_APP_PRIVATE_KEY: ${{ secrets.RENOVATE_APP_PRIVATE_KEY }}
+```
 
 `renovate.json` in the project:
 

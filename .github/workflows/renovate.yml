@@ -1,5 +1,6 @@
 # Reusable self-hosted Renovate workflow for Nights Drupal sites.
-# Call it from a project's .github/workflows/renovate.yml with `secrets: inherit`.
+# Call it from a project's .github/workflows/renovate.yml: `secrets: inherit` for
+# repos owned by layalk, or pass RENOVATE_APP_PRIVATE_KEY by name from organization repos.
 # The job reads these from the calling repo:
 #   secrets: RENOVATE_APP_PRIVATE_KEY
 #   vars:    RENOVATE_APP_CLIENT_ID, RENOVATE_GIT_AUTHOR
@@ -9,6 +10,11 @@ name: Renovate (reusable)
 
 on:
   workflow_call:
+    # Declared so callers outside layalk (organization repos) can pass it
+    # explicitly: `secrets: inherit` only works within the same account/org.
+    secrets:
+      RENOVATE_APP_PRIVATE_KEY:
+        required: false
 
 jobs:
   renovate:
