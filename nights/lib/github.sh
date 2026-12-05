@@ -41,6 +41,15 @@ ddev_env() {
     | sed -E "s/^[[:space:]]*-[[:space:]]*$1=//; s/^[\"']//; s/[\"'][[:space:]]*$//"
 }
 
+# NIGHTS_DEPLOY=off in web_environment: the site is deployed by hand, so no
+# deploy workflow and no DEPLOY_* settings (Renovate is still set up).
+deploy_enabled() {
+  case "$(ddev_env NIGHTS_DEPLOY | tr '[:upper:]' '[:lower:]')" in
+    off|false|no|0|manual) return 1 ;;
+    *) return 0 ;;
+  esac
+}
+
 nights_version() {
   sed -nE 's/^version:[[:space:]]*"?(v[^"]+)"?[[:space:]]*$/\1/p' \
     "$DDEV_DIR/addon-metadata/nights/manifest.yaml" 2>/dev/null | head -1
@@ -73,7 +82,15 @@ install_file() {
 write_files() {
   local version="$1" tmp
   tmp="$(mktemp -d)"
-  for f in deploy.yml renovate.yml; do
+  local files="deploy.yml renovate.yml"
+  if ! deploy_enabled; then
+    files="renovate.yml"
+    echo "  skipped  .github/workflows/deploy.yml (NIGHTS_DEPLOY=off)"
+    if [ -f "${DDEV_APPROOT}/.github/workflows/deploy.yml" ]; then
+      echo "  note     .github/workflows/deploy.yml exists; delete it if this site is deployed by hand"
+    fi
+  fi
+  for f in $files; do
     sed 's|^#ddev-generated$|#nights-managed: written by `ddev nights github`. Remove this line to customize this file.|; s/@NIGHTS_VERSION/@'"$version"'/' \
       "${GH_TEMPLATES}/$f" > "$tmp/$f"
     install_file "${DDEV_APPROOT}/.github/workflows/$f" "$tmp/$f" managed
@@ -160,6 +177,25 @@ check_settings() {
   if ! command -v gh >/dev/null; then echo "  gh CLI not found; can't check secrets/variables."; return 0; fi
   if ! gh auth status >/dev/null 2>&1; then echo "  gh is not logged in (gh auth login); can't check."; return 0; fi
 
+  local repo_secrets repo_vars env_secrets env_vars
+  repo_secrets="$(gh_names secret "$REPO")";  repo_vars="$(gh_names variable "$REPO")"
+
+  if deploy_enabled; then
+    check_deploy_settings
+  else
+    echo "  Deploy: skipped (NIGHTS_DEPLOY=off)"
+  fi
+
+  echo "  Renovate (repository):"
+  REPO_NAMES_ALL="$repo_secrets"; ENV_NAMES_ALL=""
+  check_item secret RENOVATE_APP_PRIVATE_KEY "" "" "the Renovate GitHub App's .pem"
+  REPO_NAMES_ALL="$repo_vars"
+  check_item variable RENOVATE_APP_CLIENT_ID "" "" "the Renovate GitHub App's Client ID"
+  check_git_author
+}
+
+# Uses repo_secrets / repo_vars from check_settings.
+check_deploy_settings() {
   # Deploy environment
   if gh api "repos/$REPO/environments/$DEPLOY_ENV" >/dev/null 2>&1; then
     echo "  ok       environment $DEPLOY_ENV"
@@ -170,8 +206,7 @@ check_settings() {
     fi
   fi
 
-  local repo_secrets repo_vars env_secrets env_vars
-  repo_secrets="$(gh_names secret "$REPO")";  repo_vars="$(gh_names variable "$REPO")"
+  local env_secrets env_vars
   env_secrets="$(gh_names secret "$REPO" "$DEPLOY_ENV")"; env_vars="$(gh_names variable "$REPO" "$DEPLOY_ENV")"
 
   echo "  Deploy (environment '$DEPLOY_ENV' or repository):"
@@ -183,12 +218,10 @@ check_settings() {
   check_item variable DEPLOY_USER    "$DEPLOY_ENV" "$(ddev_env REMOTE_USER)" ""
   check_item variable DEPLOY_PORT    "$DEPLOY_ENV" "$(ddev_env REMOTE_PORT)" ""
   check_item variable DEPLOY_PHP_BIN "$DEPLOY_ENV" ""                       "DIRECTORY with the php binary, e.g. /usr/local/php84/bin (optional)"
+  check_php_bin
+}
 
-  echo "  Renovate (repository):"
-  REPO_NAMES_ALL="$repo_secrets"; ENV_NAMES_ALL=""
-  check_item secret RENOVATE_APP_PRIVATE_KEY "" "" "the Renovate GitHub App's .pem"
-  REPO_NAMES_ALL="$repo_vars"
-  check_item variable RENOVATE_APP_CLIENT_ID "" "" "the Renovate GitHub App's Client ID"
+check_git_author() {
   if ! grep -qx RENOVATE_GIT_AUTHOR <<<"$repo_vars"; then
     local slug="" id="" suggested=""
     echo "  missing  variable RENOVATE_GIT_AUTHOR (repository)"
@@ -205,7 +238,9 @@ check_settings() {
   else
     echo "  ok       variable RENOVATE_GIT_AUTHOR"
   fi
+}
 
+check_php_bin() {
   # A file path in DEPLOY_PHP_BIN is a common mistake: PATH needs the directory.
   # (`gh variable get --env` needs a newer gh; `list --json` works everywhere.)
   local phpbin q='.[] | select(.name=="DEPLOY_PHP_BIN") | .value'

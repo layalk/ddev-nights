@@ -2,10 +2,17 @@
 # Nights drush provider: ddev pull drush / ddev push drush.
 # Uses the drush alias @${DDEV_SITENAME}.${DRUSH_REMOTE_ALIAS} (from nights/templates/starterkit.site.yml)
 # and the REMOTE_* web_environment variables.
+# Port knocking: set REMOTE_KNOCK (comma-separated ports, e.g. 6262,5120,7355) in
+# web_environment and add knockd to webimage_extra_packages (it provides `knock`).
 auth_command:
   command: |
     set -eu -o pipefail
     ssh-add -l >/dev/null || ( echo "Please 'ddev auth ssh' before running this command." && exit 1 )
+    if [ -n "${REMOTE_KNOCK:-}" ]; then
+      command -v knock >/dev/null || { echo "REMOTE_KNOCK is set, but knock isn't installed: add knockd to webimage_extra_packages."; exit 1; }
+      knock -d 200 "${REMOTE_HOST}" ${REMOTE_KNOCK//,/ }
+      sleep 1
+    fi
 
 db_pull_command:
   command: |

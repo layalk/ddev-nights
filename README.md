@@ -52,6 +52,13 @@ ddev push drush               # local DB + files -> REMOTE, then cim + cr there
 - **`ddev pull drush`:** dumps the remote database to `${REMOTE_ROOT}/db/<project>.sql.gz`, so that folder must exist on the server. It then downloads the dump over scp and deletes it from the server.
 - **Files:** pulling skips files that already exist locally. Pushing and pulling both skip generated folders (styles, css, js, php, translations, …).
 - **`ddev push drush`** overwrites the remote database. Only use it on sites where that's intended.
+- **Port knocking:** for a server that only opens SSH after a knock, add the ports to `web_environment` and install the `knock` client in the web container:
+  ```yaml
+  webimage_extra_packages: [knockd]
+  web_environment:
+    - REMOTE_KNOCK=6262,5120,7355
+  ```
+  Every `ddev pull`/`push` then knocks on `REMOTE_HOST` before connecting.
 
 ## Optional services: `ddev nights`
 
@@ -155,6 +162,8 @@ ddev nights github           # write the files and set missing secrets/variables
 - **Workflow files that still start with the `#nights-managed` line** are updated without asking, for example to bump `@vX`. Delete that line to customize a workflow. After that, `ddev nights github` shows a diff and asks before replacing it.
 - **`renovate.json`** has no marker, because JSON allows no comments. If it differs, you see a diff and are asked.
 - **`renovate.json`** keeps the site's `assignees`, `ignoreDeps` and any other keys, if the site already uses the shared preset.
+
+**Sites deployed by hand:** set `NIGHTS_DEPLOY=off` in `web_environment`. `ddev nights github` then skips `deploy.yml` and the `DEPLOY_*` settings, and only sets up Renovate.
 
 **Secrets and variables:** it checks everything the workflows need, using `gh`, and offers to set what's missing.
 
