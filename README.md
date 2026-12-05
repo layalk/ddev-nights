@@ -109,7 +109,7 @@ Then follow the one-time steps above.
 
 ## Customizing per project
 
-Every file this add-on installs begins with a `#ddev-generated` line. Running `ddev add-on get` again overwrites those files. If you want to keep your own version of a file, delete that line from it. The add-on will then leave the file alone.
+Every file this add-on installs begins with a `#ddev-generated` line. Files that `ddev nights` turns on (the browsersync and solr config files and the Dockerfile) are marked `#nights-managed` instead. `ddev nights … off` only deletes a file that still has that marker. Running `ddev add-on get` again overwrites those files. If you want to keep your own version of a file, delete that line from it. The add-on will then leave the file alone.
 
 `settings.local.project.php` is not copied automatically. If a project needs it, copy it to `web/sites/default/`. `settings.local.php` includes it when it exists.
 

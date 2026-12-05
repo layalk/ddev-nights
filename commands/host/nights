@@ -27,13 +27,24 @@ legacy_solr_installed() {
   grep -qs 'repository: ddev/ddev-drupal-solr' "${DDEV_DIR}/addon-metadata/solr/manifest.yaml"
 }
 
+# Files enabled by this command are copies of add-on files. They carry
+# "#nights-managed" instead of "#ddev-generated", because DDEV reports
+# #ddev-generated files that no add-on manifest lists as unexpected.
+MARKER="#nights-managed"
+
+enable_file() {
+  local src="$1" dest="$2"
+  sed "s/#ddev-generated/${MARKER}/" "$src" > "$dest"
+}
+
 remove_generated() {
   local f="$1"
   [ -f "$f" ] || return 0
-  if grep -q '#ddev-generated' "$f"; then
+  # Also accept #ddev-generated: copies made by nights v1.3.1 and earlier.
+  if grep -qE "${MARKER}|#ddev-generated" "$f"; then
     rm -f "$f"
   else
-    echo "Leaving $f (no #ddev-generated marker, customized locally)."
+    echo "Leaving $f (no ${MARKER} marker, customized locally)."
   fi
 }
 
@@ -69,10 +80,10 @@ browsersync() {
   case "${1:-}" in
     on)
       mkdir -p "${DDEV_DIR}/web-build"
-      cp "${BS_SRC}/config.nights-browsersync.yaml" "$BS_CONFIG"
-      cp "${BS_SRC}/Dockerfile.nights-browsersync" "$BS_DOCKERFILE"
+      enable_file "${BS_SRC}/config.nights-browsersync.yaml" "$BS_CONFIG"
+      enable_file "${BS_SRC}/Dockerfile.nights-browsersync" "$BS_DOCKERFILE"
       if [ "${2:-}" = "--autostart" ]; then
-        cp "${BS_SRC}/config.nights-browsersync-autostart.yaml" "$BS_AUTOSTART"
+        enable_file "${BS_SRC}/config.nights-browsersync-autostart.yaml" "$BS_AUTOSTART"
       else
         remove_generated "$BS_AUTOSTART"
       fi
@@ -108,7 +119,7 @@ toggle_addon() {
         if ! grep -qs '^SOLR_BASE_IMAGE=' "$SOLR_ENV_FILE"; then
           ddev dotenv set .ddev/.env.solr --solr-base-image="$SOLR_IMAGE_DEFAULT"
         fi
-        cp "${DDEV_DIR}/nights/solr/config.nights-solr.yaml" "$SOLR_CONFIG"
+        enable_file "${DDEV_DIR}/nights/solr/config.nights-solr.yaml" "$SOLR_CONFIG"
       fi
       if addon_installed "$name"; then
         echo "${feature}: already on."

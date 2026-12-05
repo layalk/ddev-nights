@@ -31,6 +31,18 @@ pre_install_actions:
 
 post_install_actions:
   - |
+    #ddev-description:Remove files left over from older Nights versions
+    if [ -f commands/host/nights-browsersync ] && grep -q '#ddev-generated' commands/host/nights-browsersync; then
+      rm -f commands/host/nights-browsersync
+    fi
+  - |
+    #ddev-description:Re-mark enabled Nights files (#ddev-generated -> #nights-managed)
+    for f in config.nights-browsersync.yaml config.nights-browsersync-autostart.yaml web-build/Dockerfile.nights-browsersync config.nights-solr.yaml; do
+      if [ -f "$f" ] && grep -q '#ddev-generated' "$f"; then
+        sed -i 's/#ddev-generated/#nights-managed/' "$f"
+      fi
+    done
+  - |
     #ddev-description:Check required web_environment variables
     missing=""
     for v in REMOTE_HOST REMOTE_URI REMOTE_ROOT REMOTE_USER REMOTE_PORT DRUSH_REMOTE_ALIAS LOCAL_ROOT STAGE_FILE_PROXY_URL; do
@@ -46,5 +58,5 @@ removal_actions:
   - |
     #ddev-description:Remove Nights Browsersync/Solr files enabled in this project
     for f in config.nights-browsersync.yaml config.nights-browsersync-autostart.yaml web-build/Dockerfile.nights-browsersync config.nights-solr.yaml; do
-      if [ -f "$f" ] && grep -q '#ddev-generated' "$f"; then rm -f "$f"; fi
+      if [ -f "$f" ] && grep -qE '#nights-managed|#ddev-generated' "$f"; then rm -f "$f"; fi
     done
