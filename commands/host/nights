@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 
 #ddev-generated
-## Description: Nights project setup: optional services (redis, solr, browsersync) and GitHub workflows/settings
-## Usage: nights [status] | nights <redis|solr> <on|off> | nights browsersync <on [--autostart]|off> | nights github [--check]
-## Example: "ddev nights status"\n"ddev nights redis on"\n"ddev nights browsersync on --autostart"\n"ddev nights github"\n"ddev nights github --check"
+## Description: Nights project setup: optional services (redis, solr, browsersync), .env.example and GitHub workflows/settings
+## Usage: nights [status] | nights <redis|solr> <on|off> | nights browsersync <on [--autostart]|off> | nights env [--check] | nights github [--check]
+## Example: "ddev nights status"\n"ddev nights redis on"\n"ddev nights browsersync on --autostart"\n"ddev nights env"\n"ddev nights github"\n"ddev nights github --check"
 
 set -euo pipefail
 
@@ -54,6 +54,7 @@ usage() {
   echo "  ddev nights redis on|off"
   echo "  ddev nights solr on|off"
   echo "  ddev nights browsersync on [--autostart]|off"
+  echo "  ddev nights env [--check]        write .env.example (base + redis/solr when on)"
   echo "  ddev nights github [--check]     write .github workflows + renovate.json, check/set secrets & variables"
   exit 1
 }
@@ -133,6 +134,7 @@ toggle_addon() {
       else
         ddev add-on get "$repo"
       fi
+      echo "Run 'ddev nights env' to add the ${feature} variables to .env.example."
       ;;
     off)
       if addon_installed "$name"; then
@@ -143,6 +145,7 @@ toggle_addon() {
       if [ "$feature" = "solr" ]; then
         remove_generated "$SOLR_CONFIG"
       fi
+      echo "Run 'ddev nights env' to drop the ${feature} variables from .env.example."
       ;;
     *) usage ;;
   esac
@@ -172,6 +175,7 @@ case "${1:-status}" in
   status)      show_status ;;
   redis|solr)  toggle_addon "$1" "${2:-}" ;;
   browsersync) browsersync "${2:-}" "${3:-}" ;;
+  env)         source "${DDEV_DIR}/nights/lib/github.sh"; source "${DDEV_DIR}/nights/lib/env.sh"; env_cmd "${2:-}" ;;
   github)      source "${DDEV_DIR}/nights/lib/github.sh"; github_cmd "${2:-}" ;;
   *)           usage ;;
 esac

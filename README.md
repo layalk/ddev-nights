@@ -131,6 +131,17 @@ Tag releases (`v1.0.0`, …). Projects reference the deploy action and Renovate 
 ddev add-on get <owner>/ddev-nights --version v1.0.0
 ```
 
+## `.env.example`: `ddev nights env`
+
+```bash
+ddev nights env --check   # report only
+ddev nights env           # write .env.example
+```
+
+It builds `.env.example` from `.ddev/nights/env/`: `base.env`, plus `redis.env` when Redis is on and `solr.env` when Solr is on. Run it again after `ddev nights redis|solr on|off`. The Solr lines are commented out, because `.env` overrides the values ddev-solr sets. Uncomment them on servers.
+
+The file starts with a `#nights-managed` line and is updated without asking while that line is there. A site with its own variables (for example a migration database) deletes that line. After that, `ddev nights env` shows a diff and asks.
+
 ## GitHub setup: `ddev nights github`
 
 ```bash
