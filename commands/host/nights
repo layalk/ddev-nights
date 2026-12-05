@@ -101,6 +101,7 @@ browsersync() {
 
 # --- Upstream add-ons (redis, solr) ------------------------------------------
 SOLR_IMAGE_DEFAULT="solr:9"
+SOLR_MODULES_DEFAULT="extraction,langid,ltr,analysis-extras,scripting"
 SOLR_ENV_FILE="${DDEV_DIR}/.env.solr"
 SOLR_CONFIG="${DDEV_DIR}/config.nights-solr.yaml"
 
@@ -118,6 +119,11 @@ toggle_addon() {
         # Pin the Solr major version (committed in .ddev/.env.solr) unless already set.
         if ! grep -qs '^SOLR_BASE_IMAGE=' "$SOLR_ENV_FILE"; then
           ddev dotenv set .ddev/.env.solr --solr-base-image="$SOLR_IMAGE_DEFAULT"
+        fi
+        # Search API Solr configsets use solr.XSLTResponseWriter, which lives in
+        # the "scripting" module since Solr 9 (not loaded by ddev-solr by default).
+        if ! grep -qs '^SOLR_MODULES=' "$SOLR_ENV_FILE"; then
+          ddev dotenv set .ddev/.env.solr --solr-modules="$SOLR_MODULES_DEFAULT"
         fi
         enable_file "${DDEV_DIR}/nights/solr/config.nights-solr.yaml" "$SOLR_CONFIG"
       fi
