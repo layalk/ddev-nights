@@ -1,13 +1,13 @@
 #!/bin/bash
 
 #ddev-generated
-## Description: Run Browsersync in the web container (enable with `ddev nights-browsersync on`)
+## Description: Run Browsersync in the web container (enable with `ddev nights browsersync on`)
 ## Usage: browsersync
 ## Example: "ddev browsersync"
 ## ExecRaw: true
 
 if ! command -v browser-sync >/dev/null 2>&1; then
-  echo "Browsersync is not enabled for this project. Run: ddev nights-browsersync on && ddev restart"
+  echo "Browsersync is off for this project. Run: ddev nights browsersync on && ddev restart"
   exit 1
 fi
 

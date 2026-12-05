@@ -4,8 +4,8 @@ DDEV add-on for Nights Drupal projects. It installs:
 
 - **Hooks** (`config.nights.yaml`): on every start, it copies `settings.local.php`, the drush site alias and the VS Code workspace into place, then fills in the alias and workspace from `web_environment`. It also turns on Drupal development settings (Twig debug, no render cache). After `ddev import-db`, it runs the post-import steps: cache rebuild, enable stage_file_proxy, turn off maintenance mode, and print a login link.
 - **Templates** (`nights/templates/`): `settings.local.php`, `settings.local.project.php`, `starterkit.site.yml` and `starterkit.code-workspace`.
-- **Browsersync** (opt-in for each project): its own browser-sync setup tuned for Drupal, controlled by `ddev nights-browsersync`.
-- **Dependencies**: [ddev-redis](https://github.com/ddev/ddev-redis), [ddev-drupal-solr](https://github.com/ddev/ddev-drupal-solr) and [ddev-drupal-code-quality](https://github.com/UltraBob/ddev-drupal-code-quality).
+- **Optional services** (opt-in for each project) with `ddev nights`: Redis, Solr, and a Browsersync setup tuned for Drupal.
+- **Dependency**: [ddev-drupal-code-quality](https://github.com/UltraBob/ddev-drupal-code-quality).
 
 ## Requirements
 
@@ -42,21 +42,23 @@ Then run `ddev restart`.
 
 If any of these variables is missing, `replace` puts an empty string where the value should go in the drush alias or the workspace. It doesn't show an error.
 
-## Browsersync (opt-in)
+## Optional services: `ddev nights`
 
-Browsersync is **off** by default. Turning it on or off changes files in the project's `.ddev`. Commit those files so everyone working on the repo gets the same setting.
+Redis, Solr and Browsersync are **off** unless you turn them on in a project. Turning one on or off changes files in that project's `.ddev`. Commit those files so everyone working on the repo gets the same setup.
 
 ```bash
-ddev nights-browsersync on              # adds the exposed port and installs browser-sync in the web image
-ddev nights-browsersync on --autostart  # also starts it and opens it on every `ddev start`
-ddev nights-browsersync off
-ddev nights-browsersync status
+ddev nights                              # same as `ddev nights status`
+ddev nights redis on|off                 # runs `ddev add-on get ddev/ddev-redis` / `ddev add-on remove redis`
+ddev nights solr on|off                  # runs `ddev add-on get ddev/ddev-drupal-solr` / `ddev add-on remove solr`
+ddev nights browsersync on [--autostart]|off
 ddev restart
 ```
 
-When it's on, start it with `ddev browsersync` and open `https://<project>.ddev.site:3443`. It watches CSS, JS and Twig files in custom themes and modules. To change what it watches, edit `.ddev/nights/browsersync/browser-sync.cjs` and delete the `#ddev-generated` line so the next install doesn't overwrite your changes.
+**Redis**: turning it off with `ddev add-on remove redis` also deletes `web/sites/default/settings.ddev.redis.php`, so Drupal stops trying to connect to Redis. Don't delete the Redis files by hand.
 
-Don't install this together with `ddev/ddev-browsersync`. If that add-on is already in the project, remove it first: `ddev add-on remove ddev-browsersync`.
+**Solr**: turning it off removes the Solr container. The index data stays in a Docker volume until you delete it. If the project uses Search API with a Solr server, searching fails while Solr is off. If you customized `.ddev/solr/conf`, delete the `#ddev-generated` lines in those files first, or removing the add-on deletes them.
+
+**Browsersync**: once it's on, start it with `ddev browsersync` and open `https://<project>.ddev.site:3443`. It watches CSS, JS and Twig files in custom themes and modules. To change what it watches, edit `.ddev/nights/browsersync/browser-sync.cjs` and delete the `#ddev-generated` line so the next install doesn't overwrite your changes. Don't install this together with `ddev/ddev-browsersync`. If that add-on is already in the project, remove it first: `ddev add-on remove ddev-browsersync`.
 
 ## Customizing per project
 

@@ -1,5 +1,5 @@
 #ddev-generated
-# Enabled by `ddev nights-browsersync on`. Exposes Browsersync at
+# Enabled by `ddev nights browsersync on`. Exposes Browsersync at
 # https://<project>.ddev.site:3443 (http on :3080).
 web_extra_exposed_ports:
   - name: browsersync

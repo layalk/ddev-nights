@@ -1,0 +1,124 @@
+#!/usr/bin/env bash
+
+#ddev-generated
+## Description: Turn optional Nights services on or off for this project (redis, solr, browsersync)
+## Usage: nights [status] | nights <redis|solr> <on|off> | nights browsersync <on [--autostart]|off>
+## Example: "ddev nights status"\n"ddev nights redis on"\n"ddev nights solr off"\n"ddev nights browsersync on --autostart"
+
+set -euo pipefail
+
+DDEV_DIR="${DDEV_APPROOT}/.ddev"
+
+# Optional upstream add-ons: feature -> "<add-on name> <repository>"
+addon_info() {
+  case "$1" in
+    redis) echo "redis ddev/ddev-redis" ;;
+    solr)  echo "solr ddev/ddev-drupal-solr" ;;
+    *)     return 1 ;;
+  esac
+}
+
+addon_installed() {
+  [ -f "${DDEV_DIR}/addon-metadata/$1/manifest.yaml" ]
+}
+
+remove_generated() {
+  local f="$1"
+  [ -f "$f" ] || return 0
+  if grep -q '#ddev-generated' "$f"; then
+    rm -f "$f"
+  else
+    echo "Leaving $f (no #ddev-generated marker, customized locally)."
+  fi
+}
+
+usage() {
+  echo "Usage:"
+  echo "  ddev nights [status]"
+  echo "  ddev nights redis on|off"
+  echo "  ddev nights solr on|off"
+  echo "  ddev nights browsersync on [--autostart]|off"
+  exit 1
+}
+
+# --- Browsersync (shipped by this add-on) ------------------------------------
+BS_SRC="${DDEV_DIR}/nights/browsersync"
+BS_CONFIG="${DDEV_DIR}/config.nights-browsersync.yaml"
+BS_AUTOSTART="${DDEV_DIR}/config.nights-browsersync-autostart.yaml"
+BS_DOCKERFILE="${DDEV_DIR}/web-build/Dockerfile.nights-browsersync"
+
+browsersync_status() {
+  if [ -f "$BS_CONFIG" ]; then
+    if [ -f "$BS_AUTOSTART" ]; then echo "on (autostart)"; else echo "on"; fi
+  else
+    echo "off"
+  fi
+}
+
+browsersync() {
+  if addon_installed ddev-browsersync; then
+    echo "The ddev/ddev-browsersync add-on conflicts with Nights Browsersync."
+    echo "Remove it first: ddev add-on remove ddev-browsersync"
+    exit 1
+  fi
+  case "${1:-}" in
+    on)
+      mkdir -p "${DDEV_DIR}/web-build"
+      cp "${BS_SRC}/config.nights-browsersync.yaml" "$BS_CONFIG"
+      cp "${BS_SRC}/Dockerfile.nights-browsersync" "$BS_DOCKERFILE"
+      if [ "${2:-}" = "--autostart" ]; then
+        cp "${BS_SRC}/config.nights-browsersync-autostart.yaml" "$BS_AUTOSTART"
+      else
+        remove_generated "$BS_AUTOSTART"
+      fi
+      echo "browsersync: $(browsersync_status). Run 'ddev restart' to apply."
+      ;;
+    off)
+      remove_generated "$BS_CONFIG"
+      remove_generated "$BS_AUTOSTART"
+      remove_generated "$BS_DOCKERFILE"
+      echo "browsersync: off. Run 'ddev restart' to apply."
+      ;;
+    *) usage ;;
+  esac
+}
+
+# --- Upstream add-ons (redis, solr) ------------------------------------------
+toggle_addon() {
+  local feature="$1" action="${2:-}" name repo
+  read -r name repo < <(addon_info "$feature")
+  case "$action" in
+    on)
+      if addon_installed "$name"; then
+        echo "${feature}: already on."
+      else
+        ddev add-on get "$repo"
+      fi
+      ;;
+    off)
+      if addon_installed "$name"; then
+        ddev add-on remove "$name"
+      else
+        echo "${feature}: already off."
+      fi
+      ;;
+    *) usage ;;
+  esac
+}
+
+status() {
+  local feature name state
+  for feature in redis solr; do
+    read -r name _ < <(addon_info "$feature")
+    if addon_installed "$name"; then state="on"; else state="off"; fi
+    printf '%-12s %s\n' "$feature" "$state"
+  done
+  printf '%-12s %s\n' "browsersync" "$(browsersync_status)"
+}
+
+case "${1:-status}" in
+  status)      status ;;
+  redis|solr)  toggle_addon "$1" "${2:-}" ;;
+  browsersync) browsersync "${2:-}" "${3:-}" ;;
+  *)           usage ;;
+esac
