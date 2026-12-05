@@ -114,6 +114,13 @@ Then follow the one-time steps above.
 
 **Browsersync**: once it's on, start it with `ddev browsersync` and open `https://<project>.ddev.site:3443`. It watches CSS, JS and Twig files in custom themes and modules. To change what it watches, edit `.ddev/nights/browsersync/browser-sync.cjs` and delete the `#ddev-generated` line so the next install doesn't overwrite your changes. Don't install this together with `ddev/ddev-browsersync`. If that add-on is already in the project, remove it first: `ddev add-on remove ddev-browsersync`.
 
+## Settings and hooks for one project only
+
+Two files in a project's `.ddev` belong to that project. The add-on never creates or overwrites them. Commit both.
+
+- **`.ddev/settings.local.project.php`:** local Drupal settings for that site only, for example `$config['advagg.settings']['enabled'] = FALSE;`. It's copied to `web/sites/default/settings.local.project.php` on every start, and `settings.local.php` includes it.
+- **`.ddev/config.<project>.yaml`,** for example `config.senbleh.yaml`: extra hooks or `web_environment` values. DDEV merges it with `config.nights.yaml`, and its hooks run after the Nights hooks.
+
 ## Customizing per project
 
 Every file this add-on installs begins with a `#ddev-generated` line. Files that `ddev nights` turns on (the browsersync and solr config files and the Dockerfile) are marked `#nights-managed` instead. `ddev nights … off` only deletes a file that still has that marker. Running `ddev add-on get` again overwrites those files. If you want to keep your own version of a file, delete that line from it. The add-on will then leave the file alone.
