@@ -3,7 +3,7 @@
 DDEV add-on for Nights Drupal projects. It installs:
 
 - **Hooks** (`config.nights.yaml`): on every start, it copies `settings.local.php`, the drush site alias and the VS Code workspace into place, then fills in the alias and workspace from `web_environment`. It also turns on Drupal development settings (Twig debug, no render cache). After `ddev import-db`, it runs the post-import steps: cache rebuild, enable stage_file_proxy, turn off maintenance mode, and print a login link.
-- **Templates** (`nights/templates/`): `settings.local.php`, `settings.local.project.php`, `starterkit.site.yml` and `starterkit.code-workspace`.
+- **Templates** (`nights/templates/`): `settings.local.php`, `starterkit.site.yml` and `starterkit.code-workspace`.
 - **Optional services** (opt-in for each project) with `ddev nights`: Redis, Solr, and a Browsersync setup tuned for Drupal.
 - **Dependency**: [ddev-drupal-code-quality](https://github.com/UltraBob/ddev-drupal-code-quality).
 
@@ -116,16 +116,12 @@ Then follow the one-time steps above.
 
 ## Settings and hooks for one project only
 
-Two files in a project's `.ddev` belong to that project. The add-on never creates or overwrites them. Commit both.
-
-- **`.ddev/settings.local.project.php`:** local Drupal settings for that site only, for example `$config['advagg.settings']['enabled'] = FALSE;`. It's copied to `web/sites/default/settings.local.project.php` on every start, and `settings.local.php` includes it.
-- **`.ddev/config.<project>.yaml`,** for example `config.senbleh.yaml`: extra hooks or `web_environment` values. DDEV merges it with `config.nights.yaml`, and its hooks run after the Nights hooks.
+- **Local Drupal settings for one site** go in `web/sites/default/settings.local.project.php`. Create and edit it by hand. `settings.local.php` includes it when it exists. The add-on never creates or overwrites it, and it's git-ignored, so test-mode payment settings and sandbox credentials stay on your machine.
+- **Extra hooks or `web_environment` values for one site** go in a project-owned `.ddev/config.<project>.yaml`, for example `config.jeem.yaml`. DDEV merges it with `config.nights.yaml`, and its hooks run after the Nights hooks. Commit it.
 
 ## Customizing per project
 
 Every file this add-on installs begins with a `#ddev-generated` line. Files that `ddev nights` turns on (the browsersync and solr config files and the Dockerfile) are marked `#nights-managed` instead. `ddev nights … off` only deletes a file that still has that marker. Running `ddev add-on get` again overwrites those files. If you want to keep your own version of a file, delete that line from it. The add-on will then leave the file alone.
-
-`settings.local.project.php` is not copied automatically. If a project needs it, copy it to `web/sites/default/`. `settings.local.php` includes it when it exists.
 
 ## Updating
 

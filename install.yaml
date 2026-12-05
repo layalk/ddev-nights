@@ -15,7 +15,6 @@ project_files:
   - nights/github/renovate.yml
   - nights/lib/github.sh
   - nights/templates/settings.local.php
-  - nights/templates/settings.local.project.php
   - nights/templates/starterkit.site.yml
   - nights/templates/starterkit.code-workspace
 
@@ -35,9 +34,11 @@ pre_install_actions:
 post_install_actions:
   - |
     #ddev-description:Remove files left over from older Nights versions
-    if [ -f commands/host/nights-browsersync ] && grep -q '#ddev-generated' commands/host/nights-browsersync; then
-      rm -f commands/host/nights-browsersync
-    fi
+    for f in commands/host/nights-browsersync nights/templates/settings.local.project.php; do
+      if [ -f "$f" ] && grep -q '#ddev-generated' "$f"; then
+        rm -f "$f"
+      fi
+    done
   - |
     #ddev-description:Refresh enabled Nights files from this version
     # Only files still marked #nights-managed (or #ddev-generated from older
