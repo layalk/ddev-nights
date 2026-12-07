@@ -180,7 +180,7 @@ It also creates the `production` environment if it's missing, and warns if `DEPL
 
 ## GitHub workflows and Renovate (shared)
 
-This repo also contains two reusable workflows and a Renovate preset. They are not installed by `ddev add-on get`. Each project references them from its own files.
+This repo also contains a deploy action, two reusable workflows (Renovate and composer lock repair) and a Renovate preset. They are not installed by `ddev add-on get`. Each project references them from its own files.
 
 **Deploy**: a composite action, `layalk/ddev-nights/.github/actions/deploy`. It runs inside the project's own job, so the project chooses the `environment:` and passes that environment's secrets and variables. This works for repos in any account or organization, and for several environments (staging, production, …) in one workflow.
 
@@ -224,12 +224,28 @@ on:
   schedule:
     - cron: "45 22 * * *"
   workflow_dispatch:
+  pull_request:
+    branches: [main]
 jobs:
   renovate:
-    uses: layalk/ddev-nights/.github/workflows/renovate.yml@v1.7.0
+    if: github.event_name != 'pull_request'
+    uses: layalk/ddev-nights/.github/workflows/renovate.yml@v1.9.2
     secrets:
       RENOVATE_APP_PRIVATE_KEY: ${{ secrets.RENOVATE_APP_PRIVATE_KEY }}
+  composer-lock:
+    if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'deps/')
+    uses: layalk/ddev-nights/.github/workflows/composer-lock.yml@v1.9.2
+    permissions:
+      contents: write
 ```
+
+**Composer lock repair** (the `composer-lock` job): Renovate runs `composer update` without a `vendor/` directory, so `wikimedia/composer-merge-plugin` doesn't run. Packages that only come in through merged files, such as webform's and better_exposed_filters' JS libraries from `web/modules/contrib/*/composer.libraries.json`, then look unused and get dropped from `composer.lock`. Deploying that lock removes them from the server. On every Renovate PR (`deps/*` branches), the job:
+
+1. installs the locked packages with plugins off;
+2. runs `composer install --dry-run` with the merge plugin active, to list the required packages missing from the lock;
+3. adds only those packages (a partial `composer update … --no-install`), checks the lock is complete, and commits it to the PR branch as `github-actions[bot]`.
+
+The shared preset lists that author in `gitIgnoredAuthors`, so Renovate keeps updating the PR. The job resolves with PHP 8.4, like the preset's `constraints`.
 
 The workflow needs these in the calling repo:
 
@@ -251,3 +267,7 @@ The key is passed by name, not with `secrets: inherit`. `inherit` only works for
 ```
 
 Put rules that only apply to one project (for example `assignees` and `ignoreDeps`) in that project's `renovate.json`.
+
+The preset makes Renovate resolve Composer with PHP 8.4 (`"constraints": {"php": "8.4.*"}`), the servers' version. Without it, Renovate uses the newest PHP that `"php": ">=8.4"` allows, and packages capped below that version (such as `ezyang/htmlpurifier`) fail to resolve. A site on another PHP version can set its own `constraints` in its `renovate.json`.
+
+The preset is read from this repo's `main` branch, not from a tag, so changes to it reach every site on the next Renovate run, without a release.

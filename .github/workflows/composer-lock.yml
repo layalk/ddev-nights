@@ -1,0 +1,90 @@
+# Reusable workflow: repair composer.lock on Renovate branches (deps/*).
+#
+# Renovate runs `composer update` without a vendor/ directory, so
+# wikimedia/composer-merge-plugin never runs. Packages that only come in
+# through merged files (web/modules/contrib/*/composer.libraries.json:
+# webform's and better_exposed_filters' JS libraries) look unused and are
+# dropped from the lock. A deploy of such a lock removes them from the server.
+#
+# This job installs the locked packages (plugins off), then asks Composer with
+# the merge plugin active which required packages are missing from the lock,
+# adds only those (partial update, nothing else changes) and commits the lock
+# back to the PR branch as github-actions[bot]. The shared Renovate preset
+# lists that author in gitIgnoredAuthors, so Renovate keeps managing the branch.
+#
+# Call it from the project's .github/workflows/renovate.yml on pull_request,
+# with `permissions: contents: write`.
+name: Composer lock repair (reusable)
+
+on:
+  workflow_call:
+    inputs:
+      php-version:
+        description: PHP version Composer resolves for (match the servers).
+        type: string
+        default: "8.4"
+
+jobs:
+  composer-lock:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout PR branch
+        uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ github.head_ref }}
+
+      - name: Set up PHP and Composer
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ inputs.php-version }}
+          tools: composer:v2
+          coverage: none
+
+      - name: Install locked packages (plugins off)
+        run: >
+          composer install --no-scripts --no-plugins --no-progress
+          --no-interaction --ignore-platform-req='ext-*'
+
+      - name: Add packages missing from the lock
+        run: |
+          set -o pipefail
+          # Plugins are active now (installed above), so the merge plugin
+          # adds the merged requirements and Composer lists the missing ones.
+          out=$(composer install --dry-run --no-scripts --no-progress \
+            --no-interaction --ignore-platform-req='ext-*' 2>&1 || true)
+          missing=$(printf '%s\n' "$out" \
+            | sed -n 's/.*Required package "\([^"]*\)" is not present in the lock file.*/\1/p' \
+            | sort -u | tr '\n' ' ')
+          if [ -z "${missing// /}" ]; then
+            echo "composer.lock has every required package."
+            exit 0
+          fi
+          echo "Missing from composer.lock: $missing"
+          # shellcheck disable=SC2086
+          composer update $missing --no-install --no-scripts --no-progress \
+            --no-interaction --ignore-platform-req='ext-*'
+
+      - name: Check the lock is complete
+        run: |
+          out=$(composer install --dry-run --no-scripts --no-progress \
+            --no-interaction --ignore-platform-req='ext-*' 2>&1 || true)
+          if printf '%s\n' "$out" | grep -q 'is not present in the lock file'; then
+            printf '%s\n' "$out"
+            echo "::error::composer.lock is still missing required packages."
+            exit 1
+          fi
+
+      - name: Commit composer.lock
+        run: |
+          if git diff --quiet -- composer.lock; then
+            echo "No change to composer.lock."
+            exit 0
+          fi
+          git diff --stat -- composer.lock
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add composer.lock
+          git commit -m "Add packages from merged composer files to composer.lock"
+          git push origin "HEAD:${{ github.head_ref }}"

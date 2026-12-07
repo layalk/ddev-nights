@@ -11,6 +11,7 @@
   "constraints": {
     "php": "8.4.*"
   },
+  "gitIgnoredAuthors": ["41898282+github-actions[bot]@users.noreply.github.com"],
   "packageRules": [
     {
       "matchPackageNames": ["php"],
