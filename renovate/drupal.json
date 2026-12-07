@@ -8,6 +8,9 @@
   "rangeStrategy": "update-lockfile",
   "timezone": "Asia/Beirut",
   "enabledManagers": ["composer"],
+  "constraints": {
+    "php": "8.4.*"
+  },
   "packageRules": [
     {
       "matchPackageNames": ["php"],

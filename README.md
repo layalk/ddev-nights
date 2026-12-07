@@ -53,11 +53,13 @@ ddev push drush               # local DB + files -> REMOTE, then cim + cr there
 - **Files:** pulling skips files that already exist locally. Pushing and pulling both skip generated folders (styles, css, js, php, translations, …).
 - **`ddev push drush`** overwrites the remote database. Only use it on sites where that's intended.
 - **Port knocking:** for a server that only opens SSH after a knock, add the ports to `web_environment` and install the `knock` client in the web container:
+
   ```yaml
   webimage_extra_packages: [knockd]
   web_environment:
     - REMOTE_KNOCK=6262,5120,7355
   ```
+
   Every `ddev pull`/`push` then knocks on `REMOTE_HOST` before connecting. The start hook also adds an SSH `ProxyCommand` (`nights/bin/ssh-knock`) to the remote drush alias, so any `ddev drush @<project>.<alias> …` (`ssh`, `rsync`, `sql:dump`…) knocks first.
 
 ## Optional services: `ddev nights`
@@ -211,6 +213,8 @@ jobs:
 ```
 
 The secrets and variables can be repository-level or set on the environment. For a second environment, add another job with its own `environment:` and, if needed, its own `branch:`.
+
+Every push to `main` deploys, and each deploy adds a database backup on the server (the last 10 are kept). To push without deploying, put `[skip ci]` in the commit message, for changes to docs, `.ddev` or `renovate.json`, say. GitHub only looks at the **last** commit of a push, so it has to be in that one. To deploy later without a new commit, run `gh workflow run deploy.yml` or use **Run workflow** in the Actions tab.
 
 **Renovate**: `.github/workflows/renovate.yml` in the project:
 
