@@ -30,7 +30,7 @@ inputs:
     required: false
     default: main
   keep-backups:
-    description: Number of pre-deploy DB backups to keep.
+    description: Number of pre-deploy DB backups to keep (e.g. vars.DEPLOY_KEEP_BACKUPS). Empty or invalid means 10.
     required: false
     default: "10"
 
@@ -78,4 +78,7 @@ runs:
           vendor/bin/drush deploy -y
 
           # Keep only the last N backups (never fail the deploy over this)
-          ls -1t "$BACKUPS"/pre-deploy-* 2>/dev/null | tail -n +$(( ${{ inputs.keep-backups }} + 1 )) | xargs -r rm -- || true
+          # An unset variable arrives as "": never let that become "keep 0".
+          KEEP="${{ inputs.keep-backups }}"
+          case "$KEEP" in ''|*[!0-9]*|0*) KEEP=10 ;; esac
+          ls -1t "$BACKUPS"/pre-deploy-* 2>/dev/null | tail -n +$(( KEEP + 1 )) | xargs -r rm -- || true

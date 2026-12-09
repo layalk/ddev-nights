@@ -17,12 +17,14 @@ project_files:
   - nights/lib/env.sh
   - nights/bin/ssh-knock
   - nights/bin/alias-knock
+  - nights/bin/drush-yml
   - nights/env/base.env
   - nights/env/redis.env
   - nights/env/solr.env
   - nights/templates/settings.local.php
   - nights/templates/starterkit.site.yml
   - nights/templates/starterkit.code-workspace
+  - nights/templates/drush.yml
 
 dependencies:
   - UltraBob/ddev-drupal-code-quality

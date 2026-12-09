@@ -2,8 +2,8 @@
 
 DDEV add-on for Nights Drupal projects. It installs:
 
-- **Hooks** (`config.nights.yaml`): on every start, it copies `settings.local.php`, the drush site alias and the VS Code workspace into place, then fills in the alias and workspace from `web_environment`. It also turns on Drupal development settings (Twig debug, no render cache). After `ddev import-db`, it runs the post-import steps: cache rebuild, enable stage_file_proxy, turn off maintenance mode, and print a login link.
-- **Templates** (`nights/templates/`): `settings.local.php`, `starterkit.site.yml` and `starterkit.code-workspace`.
+- **Hooks** (`config.nights.yaml`): on every start, it copies `settings.local.php`, the drush site alias, the VS Code workspace and `drush/drush.yml` into place, then fills in the alias and workspace from `web_environment`. It also turns on Drupal development settings (Twig debug, no render cache). After `ddev import-db`, it runs the post-import steps: cache rebuild, enable stage_file_proxy, turn off maintenance mode, and print a login link.
+- **Templates** (`nights/templates/`): `settings.local.php`, `starterkit.site.yml`, `starterkit.code-workspace` and `drush.yml`.
 - **Optional services** (opt-in for each project) with `ddev nights`: Redis, Solr, and a Browsersync setup tuned for Drupal.
 - **Dependency**: [ddev-drupal-code-quality](https://github.com/UltraBob/ddev-drupal-code-quality).
 
@@ -123,6 +123,12 @@ Then follow the one-time steps above.
 
 **Browsersync**: once it's on, start it with `ddev browsersync` and open `https://<project>.ddev.site:3443`. It watches CSS, JS and Twig files in custom themes and modules. To change what it watches, edit `.ddev/nights/browsersync/browser-sync.cjs` and delete the `#ddev-generated` line so the next install doesn't overwrite your changes. Don't install this together with `ddev/ddev-browsersync`. If that add-on is already in the project, remove it first: `ddev add-on remove ddev-browsersync`.
 
+## `drush/drush.yml`
+
+On every start the add-on writes `drush/drush.yml` from `nights/templates/drush.yml`. It makes `sql:dump` and `sql:sync` dump only the structure of cache-like tables (`cache*`, `flood`, `history`, `search_*`, `semaphore`, `sessions`, `watchdog`), so local dumps, syncs and the pre-deploy backups on the server stay small. Commit the file: the server uses it too.
+
+It is written when the project has no `drush.yml`, when the existing one holds only comments, or when it still starts with `#ddev-generated`. To keep settings of your own, delete that line; the add-on then leaves the file alone.
+
 ## Settings and hooks for one project only
 
 - **Local Drupal settings for one site** go in `web/sites/default/settings.local.project.php`. Create and edit it by hand. `settings.local.php` includes it when it exists. The add-on never creates or overwrites it, and it's git-ignored, so test-mode payment settings and sandbox credentials stay on your machine.
@@ -173,6 +179,7 @@ ddev nights github           # write the files and set missing secrets/variables
 |---|---|---|---|
 | `DEPLOY_HOST`, `DEPLOY_PATH`, `DEPLOY_SSH_KEY` | secret | environment `production` | `REMOTE_HOST`, `REMOTE_ROOT` from `.ddev/config.yaml`; the key is read from a file |
 | `DEPLOY_USER`, `DEPLOY_PORT`, `DEPLOY_PHP_BIN` | variable | environment `production` | `REMOTE_USER`, `REMOTE_PORT`; `DEPLOY_PHP_BIN` is the PHP **directory** (optional) |
+| `DEPLOY_KEEP_BACKUPS` | variable | environment `production` | optional, not checked: how many pre-deploy DB backups to keep on the server; unset, empty or invalid means `10` |
 | `RENOVATE_APP_PRIVATE_KEY` | secret | repository | read from the app's `.pem` file |
 | `RENOVATE_APP_CLIENT_ID`, `RENOVATE_GIT_AUTHOR` | variable | repository | the author is worked out from the app's slug |
 
@@ -209,7 +216,7 @@ jobs:
           path: ${{ secrets.DEPLOY_PATH }}
           php-bin: ${{ vars.DEPLOY_PHP_BIN }}
           # branch: main         # optional
-          # keep-backups: "10"   # optional
+          keep-backups: ${{ vars.DEPLOY_KEEP_BACKUPS || '10' }}   # optional
 ```
 
 The secrets and variables can be repository-level or set on the environment. For a second environment, add another job with its own `environment:` and, if needed, its own `branch:`.

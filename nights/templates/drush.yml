@@ -1,0 +1,30 @@
+#ddev-generated
+# Installed by ddev-nights. Remove the line above to keep your own settings in this file.
+#
+# A Drush configuration file
+#
+# Docs at https://github.com/drush-ops/drush/blob/master/examples/example.drush.yml
+#
+
+# Dump only the structure (no rows) of cache-like tables, so sql:dump,
+# sql:sync and the pre-deploy backups stay small.
+command:
+  sql:
+    dump:
+      options:
+        structure-tables-key: common
+    sync:
+      options:
+        structure-tables-key: common
+
+sql:
+  structure-tables:
+    common:
+      - cache
+      - 'cache_*'
+      - flood
+      - history
+      - 'search_*'
+      - semaphore
+      - sessions
+      - watchdog

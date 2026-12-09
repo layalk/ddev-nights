@@ -6,6 +6,7 @@ hooks:
     - exec-host: "cp .ddev/nights/templates/settings.local.php web/sites/default/settings.local.php"
     - exec-host: "cp .ddev/nights/templates/starterkit.site.yml drush/sites/${DDEV_SITENAME}.site.yml"
     - exec-host: "cp .ddev/nights/templates/starterkit.code-workspace .vscode/${DDEV_SITENAME}.code-workspace"
+    - exec-host: "bash .ddev/nights/bin/drush-yml"
   post-start:
     - exec-host: "ddev auth ssh"
     - exec: replace "NAME" "${DDEV_SITENAME}"
