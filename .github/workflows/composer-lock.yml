@@ -12,8 +12,13 @@
 # back to the PR branch as github-actions[bot]. The shared Renovate preset
 # lists that author in gitIgnoredAuthors, so Renovate keeps managing the branch.
 #
+# It then runs `composer audit` on the base branch's lock and on the PR's. Renovate
+# doesn't see Drupal security advisories (they aren't in GitHub's or OSV's
+# databases), but Composer reads them from packages.drupal.org. A PR that fixes
+# one gets the `security` label and a comment naming the advisories.
+#
 # Call it from the project's .github/workflows/renovate.yml on pull_request,
-# with `permissions: contents: write`.
+# with `permissions: contents: write, pull-requests: write, issues: write`.
 name: Composer lock repair (reusable)
 
 on:
@@ -29,6 +34,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      pull-requests: write
+      issues: write
     steps:
       - name: Checkout PR branch
         uses: actions/checkout@v7.0.1
@@ -88,3 +95,68 @@ jobs:
           git add composer.lock
           git commit -m "Add packages from merged composer files to composer.lock"
           git push origin "HEAD:${{ github.head_ref }}"
+
+      - name: Flag security fixes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          BASE: ${{ github.base_ref }}
+        run: |
+          # Prints the lock's advisories in a directory as a JSON array;
+          # fails when the audit gave no JSON (e.g. a network error).
+          audit() {
+            local out
+            out=$(composer audit --locked --format=json --abandoned=ignore \
+              --no-plugins --no-interaction -d "$1" 2>/dev/null || true)
+            jq -ce '[.advisories | if type == "object" then .[][] else empty end
+              | {id: .advisoryId, pkg: .packageName, title, link, cve}]' <<<"$out"
+          }
+          list() {
+            jq -r '.[] | "- **\(.pkg)**: "
+              + (if .link then "[\(.title)](\(.link))" else .title end)
+              + (if .cve then " (\(.cve))" else "" end)' <<<"$1"
+          }
+
+          base_dir="$RUNNER_TEMP/base"
+          mkdir -p "$base_dir"
+          git fetch --no-tags --depth=1 origin "$BASE"
+          git show FETCH_HEAD:composer.json > "$base_dir/composer.json"
+          git show FETCH_HEAD:composer.lock > "$base_dir/composer.lock"
+
+          if ! before=$(audit "$base_dir") || ! after=$(audit .); then
+            echo "::warning::composer audit did not run; security check skipped."
+            exit 0
+          fi
+          fixed=$(jq -c --argjson after "$after" \
+            '[.[] | select(.id as $i | ($after | map(.id) | index($i)) == null)]' <<<"$before")
+
+          if [ "$(jq length <<<"$after")" -gt 0 ]; then
+            echo "::warning::composer.lock still has $(jq length <<<"$after") security advisories after this PR."
+            { echo "### Security advisories still open"; list "$after"; } >> "$GITHUB_STEP_SUMMARY"
+          fi
+          if [ "$(jq length <<<"$fixed")" -eq 0 ]; then
+            echo "This PR fixes no security advisories."
+            exit 0
+          fi
+
+          { echo "### Security release"
+            echo
+            echo "This PR fixes these security advisories:"
+            echo
+            list "$fixed"
+            if [ "$(jq length <<<"$after")" -gt 0 ]; then
+              echo
+              echo "Still open after this PR:"
+              echo
+              list "$after"
+            fi
+          } > "$RUNNER_TEMP/security.md"
+          cat "$RUNNER_TEMP/security.md" >> "$GITHUB_STEP_SUMMARY"
+
+          gh label create security --color B60205 \
+            --description "Fixes a security advisory" 2>/dev/null || true
+          gh api -X POST "repos/$GH_REPO/issues/$PR/labels" -f "labels[]=security" >/dev/null
+          # One comment per PR, updated on later runs.
+          gh pr comment "$PR" --body-file "$RUNNER_TEMP/security.md" \
+            --edit-last --create-if-none

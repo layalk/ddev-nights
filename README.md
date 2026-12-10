@@ -244,6 +244,8 @@ jobs:
     uses: layalk/ddev-nights/.github/workflows/composer-lock.yml@v1.9.2
     permissions:
       contents: write
+      pull-requests: write
+      issues: write
 ```
 
 **Composer lock repair** (the `composer-lock` job): Renovate runs `composer update` without a `vendor/` directory, so `wikimedia/composer-merge-plugin` doesn't run. Packages that only come in through merged files, such as webform's and better_exposed_filters' JS libraries from `web/modules/contrib/*/composer.libraries.json`, then look unused and get dropped from `composer.lock`. Deploying that lock removes them from the server. On every Renovate PR (`deps/*` branches), the job:
@@ -253,6 +255,8 @@ jobs:
 3. adds only those packages (a partial `composer update … --no-install`), checks the lock is complete, and commits it to the PR branch as `github-actions[bot]`.
 
 The shared preset lists that author in `gitIgnoredAuthors`, so Renovate keeps updating the PR. The job resolves with PHP 8.4, like the preset's `constraints`.
+
+**Security fixes**: Renovate can't tell a Drupal security release from a normal update, because Drupal advisories aren't in GitHub's or OSV's databases. Composer reads them from packages.drupal.org. The job then runs `composer audit` on the base branch's `composer.lock` and on the PR's. If the PR fixes any advisory, it gets a `security` label (created if missing) and a comment listing the advisories, which later runs update. Advisories still open after the PR show up as a warning and in the job summary. If the audit can't run, the job warns and carries on. The labels and comments are why the job needs `pull-requests: write` and `issues: write`.
 
 The workflow needs these in the calling repo:
 

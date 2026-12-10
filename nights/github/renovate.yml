@@ -6,7 +6,8 @@ on:
     # 'before 2am' schedule window in the shared preset.
     - cron: "45 22 * * *"
   workflow_dispatch:
-  # Renovate PRs: repair composer.lock (packages from merged composer files).
+  # Renovate PRs: repair composer.lock (packages from merged composer files)
+  # and label security fixes.
   pull_request:
     branches: [main]
 concurrency:
@@ -24,3 +25,5 @@ jobs:
     uses: layalk/ddev-nights/.github/workflows/composer-lock.yml@NIGHTS_VERSION
     permissions:
       contents: write
+      pull-requests: write
+      issues: write
