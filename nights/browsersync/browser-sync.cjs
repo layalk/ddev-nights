@@ -17,5 +17,12 @@ module.exports = {
   ui: false,
   notify: false,
   proxy: { target: proxyTarget },
+  // In proxy mode the client connects to <hostname>:<port> (3000), which only
+  // exists inside the container. Point it at the router's https port instead
+  // (see config.nights-browsersync.yaml); without a protocol, socket.io uses
+  // the page's own (https).
+  socket: {
+    domain: `${process.env.DDEV_HOSTNAME.split(',')[0]}:3443`,
+  },
   host: process.env.DDEV_HOSTNAME,
 };
