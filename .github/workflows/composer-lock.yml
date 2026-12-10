@@ -105,9 +105,10 @@ jobs:
         run: |
           # Prints the lock's advisories in a directory as a JSON array;
           # fails when the audit gave no JSON (e.g. a network error).
+          # Dev packages are skipped: deploys run `composer install --no-dev`.
           audit() {
             local out
-            out=$(composer audit --locked --format=json --abandoned=ignore \
+            out=$(composer audit --locked --no-dev --format=json --abandoned=ignore \
               --no-plugins --no-interaction -d "$1" 2>/dev/null || true)
             jq -ce '[.advisories | if type == "object" then .[][] else empty end
               | {id: .advisoryId, pkg: .packageName, title, link, cve}]' <<<"$out"

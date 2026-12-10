@@ -256,7 +256,7 @@ jobs:
 
 The shared preset lists that author in `gitIgnoredAuthors`, so Renovate keeps updating the PR. The job resolves with PHP 8.4, like the preset's `constraints`.
 
-**Security fixes**: Renovate can't tell a Drupal security release from a normal update, because Drupal advisories aren't in GitHub's or OSV's databases. Composer reads them from packages.drupal.org. The job then runs `composer audit` on the base branch's `composer.lock` and on the PR's. If the PR fixes any advisory, it gets a `security` label (created if missing) and a comment listing the advisories, which later runs update. Advisories still open after the PR show up as a warning and in the job summary. If the audit can't run, the job warns and carries on. The labels and comments are why the job needs `pull-requests: write` and `issues: write`.
+**Security fixes**: Renovate can't tell a Drupal security release from a normal update, because Drupal advisories aren't in GitHub's or OSV's databases. Composer reads them from packages.drupal.org. The job then runs `composer audit` on the base branch's `composer.lock` and on the PR's, skipping dev packages, which deploys don't install. If the PR fixes any advisory, it gets a `security` label (created if missing) and a comment listing the advisories, which later runs update. Advisories still open after the PR show up as a warning and in the job summary. If the audit can't run, the job warns and carries on. The labels and comments are why the job needs `pull-requests: write` and `issues: write`.
 
 The workflow needs these in the calling repo:
 
