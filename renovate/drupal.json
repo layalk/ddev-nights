@@ -11,7 +11,9 @@
   "constraints": {
     "php": "8.4.*"
   },
-  "gitIgnoredAuthors": ["41898282+github-actions[bot]@users.noreply.github.com"],
+  "gitIgnoredAuthors": [
+    "41898282+github-actions[bot]@users.noreply.github.com"
+  ],
   "packageRules": [
     {
       "matchPackageNames": ["php"],
@@ -38,7 +40,6 @@
     {
       "groupName": "Minor and Patch Core",
       "groupSlug": "minor-patch-core",
-      "schedule": ["before 2am"],
       "matchDatasources": ["packagist"],
       "matchUpdateTypes": ["patch", "minor"],
       "postUpdateOptions": ["composerWithAll"],
