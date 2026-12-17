@@ -2,8 +2,8 @@
 
 DDEV add-on for Nights Drupal projects. It installs:
 
-- **Hooks** (`config.nights.yaml`): on every start, it copies `settings.local.php`, the drush site alias, the VS Code workspace and `drush/drush.yml` into place, then fills in the alias and workspace from `web_environment`. It also turns on Drupal development settings (Twig debug, no render cache). After `ddev import-db`, it runs the post-import steps: cache rebuild, enable stage_file_proxy, turn off maintenance mode, and print a login link.
-- **Templates** (`nights/templates/`): `settings.local.php`, `starterkit.site.yml`, `starterkit.code-workspace` and `drush.yml`.
+- **Hooks** (`config.nights.yaml`): on every start, it copies `settings.local.php`, the drush site alias, the VS Code workspace and `drush/drush.yml` into place, then fills in the alias and workspace from `web_environment` and writes `AGENTS.md` and `CLAUDE.md` (agent guidance). It also turns on Drupal development settings (Twig debug, no render cache). After `ddev import-db` (and `ddev pull`, which imports), it runs the post-import steps: cache rebuild, enable stage_file_proxy, turn off maintenance mode, and print a login link.
+- **Templates** (`nights/templates/`): `settings.local.php`, `starterkit.site.yml`, `starterkit.code-workspace`, `drush.yml`, `AGENTS.md` and `CLAUDE.md`.
 - **Optional services** (opt-in for each project) with `ddev nights`: Redis, Solr, and a Browsersync setup tuned for Drupal.
 - **Dependency**: [ddev-drupal-code-quality](https://github.com/UltraBob/ddev-drupal-code-quality).
 
@@ -37,6 +37,12 @@ web_environment:
 Then run `ddev restart`.
 
 If any of these variables is missing, `replace` puts an empty string where the value should go in the drush alias or the workspace. It doesn't show an error.
+
+### Sanitizing the local database: `NIGHTS_SANITIZE`
+
+For sites with customer data (shops, member accounts), add `NIGHTS_SANITIZE=true` to `web_environment`. After every `ddev pull`, a post-pull hook then runs `drush sql:sanitize -y` and prints a fresh login link (sanitizing resets passwords, which voids the one printed during the import). A manual `ddev import-db` is never sanitized. Other sites keep the live data as is.
+
+Drush's default sanitization only rewrites user emails and passwords (and truncates sessions). It does not clear Commerce orders and addresses, webform submissions, comment bodies, other field data, logs or files. `AGENTS.md` says which of the two states the project is in. Restart after changing the variable so it is updated.
 
 ## Pull and push: `drush` provider
 
@@ -128,6 +134,18 @@ Then follow the one-time steps above.
 On every start the add-on writes `drush/drush.yml` from `nights/templates/drush.yml`. It makes `sql:dump` and `sql:sync` dump only the structure of cache-like tables (`cache*`, `flood`, `history`, `search_*`, `semaphore`, `sessions`, `watchdog`), so local dumps, syncs and the pre-deploy backups on the server stay small. Commit the file: the server uses it too.
 
 It is written when the project has no `drush.yml`, when the existing one holds only comments, or when it still starts with `#ddev-generated`. To keep settings of your own, delete that line; the add-on then leaves the file alone.
+
+## `AGENTS.md`, `CLAUDE.md` and `AGENTS.project.md`
+
+Guidance for Claude Code and other LLM agents. Commit all three files.
+
+- **`AGENTS.md`** (shared): project overview, rules of engagement (edit only, no Git writes, never the live site, personal data), where things live, the files managed by ddev-nights, common commands, the config and deploy workflow, commit order, code reviews and communication style. It is filled in with the DDEV project name, local URL, PHP and database versions, `REMOTE_URI` and `DRUSH_REMOTE_ALIAS`, and ends by telling agents to read `@AGENTS.project.md`.
+- **`AGENTS.project.md`** (per project, optional): facts for this project only, such as the theme, content model, custom modules and any commands agents may run here. It wins where it differs from `AGENTS.md`. Write it by hand; the add-on never touches it.
+- **`CLAUDE.md`**: only `@AGENTS.md`, because Claude Code reads `CLAUDE.md`, not `AGENTS.md`.
+
+On every start, `nights/bin/agents-md` writes `AGENTS.md` and `CLAUDE.md` from `nights/templates/` when they are missing or still carry `#nights-managed`. To keep your own version of either, delete that line; the add-on then leaves it alone and prints a note. To skip both files in a project, set `NIGHTS_AGENTS_MD=off` in `web_environment`.
+
+To move an existing `CLAUDE.md` over: move its project-specific parts into `AGENTS.project.md`, delete `CLAUDE.md`, and restart.
 
 ## Settings and hooks for one project only
 

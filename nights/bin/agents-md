@@ -1,0 +1,53 @@
+#!/bin/bash
+#ddev-generated
+# Post-start (web container): write AGENTS.md and CLAUDE.md from the Nights
+# templates. AGENTS.md holds the shared Nights rules for LLM agents and points
+# to AGENTS.project.md for project facts (written by hand, never touched here).
+# CLAUDE.md only imports AGENTS.md, since Claude Code reads CLAUDE.md.
+#
+# Each file is written when it is missing or still carries #nights-managed.
+# Delete that line to keep your own version (a note is printed).
+# Set NIGHTS_AGENTS_MD=off in web_environment to skip both files.
+set -euo pipefail
+[ "${NIGHTS_AGENTS_MD:-}" = "off" ] && exit 0
+
+cd /var/www/html
+tpl=.ddev/nights/templates
+[ -f "$tpl/AGENTS.md" ] && [ -f "$tpl/CLAUDE.md" ] || exit 0
+
+tmp=$(mktemp)
+trap 'rm -f "$tmp"' EXIT
+
+db="${DDEV_DATABASE:-}"
+db="${db/:/ }"
+
+if [ "${NIGHTS_SANITIZE:-}" = "true" ]; then
+  data='The local database is pulled from the live one and sanitized on `ddev pull` with drush **default** sanitization only (`NIGHTS_SANITIZE=true`). A database imported by hand with `ddev import-db` is not sanitized. That rewrites user emails and passwords. It does **not** clear orders, addresses, webform submissions, comment bodies, custom field data, log tables or files. Treat it as containing real personal data.'
+else
+  data='The local database is a copy of the live one and is **not** sanitized. Treat it as containing real personal data.'
+fi
+
+# write DEST [sed args]: render the template for DEST and replace DEST when it
+# is missing or managed and the content changed.
+write() {
+  dest="$1"; shift
+  sed -e '/#ddev-generated/d' "$@" "$tpl/$dest" > "$tmp"
+  if [ -f "$dest" ] && ! grep -q '#nights-managed' "$dest"; then
+    echo "Nights: $dest has no #nights-managed line, left as is."
+    return
+  fi
+  if ! cmp -s "$tmp" "$dest"; then
+    cat "$tmp" > "$dest"
+    echo "Nights: wrote $dest."
+  fi
+}
+
+write AGENTS.md \
+  -e "s#{{SITENAME}}#${DDEV_SITENAME:-}#g" \
+  -e "s#{{PRIMARY_URL}}#${DDEV_PRIMARY_URL:-}#g" \
+  -e "s#{{PHP_VERSION}}#${DDEV_PHP_VERSION:-}#g" \
+  -e "s#{{DATABASE}}#${db}#g" \
+  -e "s#{{REMOTE_URI}}#${REMOTE_URI:-}#g" \
+  -e "s#{{DRUSH_REMOTE_ALIAS}}#${DRUSH_REMOTE_ALIAS:-}#g" \
+  -e "s#{{DB_DATA}}#${data}#"
+write CLAUDE.md

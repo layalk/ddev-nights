@@ -18,6 +18,7 @@ hooks:
             "DRUSH_REMOTE_ALIAS" "${DRUSH_REMOTE_ALIAS}" -- drush/sites/${DDEV_SITENAME}.site.yml
     - exec: bash /var/www/html/.ddev/nights/bin/alias-knock drush/sites/${DDEV_SITENAME}.site.yml
     - exec: replace "LOCAL_ROOT" "${LOCAL_ROOT}" -- .vscode/${DDEV_SITENAME}.code-workspace
+    - exec: bash /var/www/html/.ddev/nights/bin/agents-md
     - exec: drush php:eval "\Drupal::keyValue('development_settings')->setMultiple(['disable_rendered_output_cache_bins' => TRUE, 'twig_debug' => TRUE, 'twig_cache_disable' => TRUE]);"
   post-import-db:
     - exec: "drush cr"
@@ -25,3 +26,9 @@ hooks:
     - exec: "drush en stage_file_proxy -y"
     - exec: "drush sset system.maintenance_mode 0"
     - exec: "drush uli"
+  post-pull:
+    # Opt-in per project: NIGHTS_SANITIZE=true in web_environment (sites with
+    # customer data). Pull only; a manual import-db is left as is. Sanitizing
+    # resets passwords, which voids the login link post-import-db printed, so
+    # print a fresh one.
+    - exec: 'if [ "${NIGHTS_SANITIZE:-}" = "true" ]; then drush sql:sanitize -y && drush uli; fi'
