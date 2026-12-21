@@ -27,9 +27,10 @@ if [ -n "${REMOTE_KNOCK:-}" ]; then
 fi
 
 if [ "$#" -eq 0 ]; then
-  # Interactive login shell in the site root.
+  # Interactive login shell in the site root. bash, as `drush ssh` does: on
+  # some hosts $SHELL is a wrapper that can't be executed directly.
   exec ssh -t "${opts[@]}" "${REMOTE_USER}@${REMOTE_HOST}" \
-    "cd $(printf '%q' "$REMOTE_ROOT") && exec \"\${SHELL:-bash}\" -l"
+    "cd $(printf '%q' "$REMOTE_ROOT") && exec bash -l"
 fi
 
 # One command, run in the site root. A single argument is passed as is (so
