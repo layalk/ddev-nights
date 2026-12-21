@@ -1,0 +1,45 @@
+#!/bin/bash
+
+#ddev-generated
+## Description: SSH into the remote site (REMOTE_USER@REMOTE_HOST) in REMOTE_ROOT; optionally run one command there
+## Usage: remote-ssh [command...]
+## Example: "ddev remote-ssh"\n"ddev remote-ssh ls -la web/sites/default"\n"ddev remote-ssh 'vendor/bin/drush status'"
+## ProjectTypes: drupal,drupal10,drupal11,drupal12
+
+# Replaces `ddev drush @<project>.<alias> ssh` without needing drush or a
+# drush alias: same REMOTE_* variables, same ssh agent (`ddev auth ssh`),
+# and the same port knocking (REMOTE_KNOCK) as the drush provider.
+
+set -euo pipefail
+
+missing=""
+for v in REMOTE_HOST REMOTE_USER REMOTE_ROOT; do
+  [ -n "${!v:-}" ] || missing="$missing $v"
+done
+if [ -n "$missing" ]; then
+  echo "remote-ssh: set these in web_environment in .ddev/config.yaml:$missing" >&2
+  exit 1
+fi
+
+opts=(-p "${REMOTE_PORT:-22}")
+if [ -n "${REMOTE_KNOCK:-}" ]; then
+  opts+=(-o "ProxyCommand=bash /var/www/html/.ddev/nights/bin/ssh-knock %h %p")
+fi
+
+if [ "$#" -eq 0 ]; then
+  # Interactive login shell in the site root.
+  exec ssh -t "${opts[@]}" "${REMOTE_USER}@${REMOTE_HOST}" \
+    "cd $(printf '%q' "$REMOTE_ROOT") && exec \"\${SHELL:-bash}\" -l"
+fi
+
+# One command, run in the site root. A single argument is passed as is (so
+# pipes and quotes work: ddev remote-ssh 'ls | wc -l'); several are quoted.
+if [ "$#" -eq 1 ]; then
+  cmd="$1"
+else
+  cmd=$(printf '%q ' "$@")
+fi
+tty=()
+[ -t 0 ] && [ -t 1 ] && tty=(-t)
+exec ssh "${tty[@]}" "${opts[@]}" "${REMOTE_USER}@${REMOTE_HOST}" \
+  "cd $(printf '%q' "$REMOTE_ROOT") && ${cmd}"

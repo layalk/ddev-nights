@@ -66,7 +66,17 @@ ddev push drush               # local DB + files -> REMOTE, then cim + cr there
     - REMOTE_KNOCK=6262,5120,7355
   ```
 
-  Every `ddev pull`/`push` then knocks on `REMOTE_HOST` before connecting. The start hook also adds an SSH `ProxyCommand` (`nights/bin/ssh-knock`) to the remote drush alias, so any `ddev drush @<project>.<alias> …` (`ssh`, `rsync`, `sql:dump`…) knocks first.
+  Every `ddev pull`/`push` then knocks on `REMOTE_HOST` before connecting. The start hook also adds an SSH `ProxyCommand` (`nights/bin/ssh-knock`) to the remote drush alias, so any `ddev drush @<project>.<alias> …` (`ssh`, `rsync`, `sql:dump`…) knocks first. `ddev remote-ssh` knocks too.
+
+## SSH to the remote site: `ddev remote-ssh`
+
+Opens a shell on the server as `REMOTE_USER@REMOTE_HOST` (port `REMOTE_PORT`), in `REMOTE_ROOT`. It replaces `ddev drush @<project>.<alias> ssh` and doesn't need drush or the drush alias, so it keeps working after Drupal 12. It runs in the web container with the `ddev auth ssh` agent and knocks first when `REMOTE_KNOCK` is set.
+
+```bash
+ddev remote-ssh                           # login shell in REMOTE_ROOT
+ddev remote-ssh 'vendor/bin/drush status' # one command in REMOTE_ROOT (one quoted argument keeps pipes and quotes)
+ddev remote-ssh ls -la web/sites/default  # several arguments are quoted one by one
+```
 
 ## Optional services: `ddev nights`
 
