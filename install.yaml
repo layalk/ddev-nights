@@ -31,6 +31,7 @@ project_files:
   - nights/bin/alias-knock
   - nights/bin/drush-yml
   - nights/bin/agents-md
+  - nights/bin/workspace-colors
   - nights/bin/ide/php
   - nights/bin/ide/phpcbf
   - nights/bin/ide/phpcs

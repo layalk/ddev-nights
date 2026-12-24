@@ -38,6 +38,18 @@ Then run `ddev restart`.
 
 If any of these variables is missing, `replace` puts an empty string where the value should go in the drush alias or the workspace. It doesn't show an error.
 
+### Workspace color: `NIGHTS_COLOR`
+
+The generated `.vscode/<project>.code-workspace` has a blue activity bar. To use the brand's color, add it to `web_environment` and restart:
+
+```yaml
+web_environment:
+  - NIGHTS_COLOR=#148140
+  - NIGHTS_COLOR_TEXT=#ffffff   # optional; default is white, or black on a light color
+```
+
+Use 3- or 6-digit hex colors. The file is rewritten on every start, so keep extra folders in your own copy.
+
 ### Sanitizing the local database: `NIGHTS_SANITIZE`
 
 For sites with customer data (shops, member accounts), add `NIGHTS_SANITIZE=true` to `web_environment`. After every `ddev pull`, a post-pull hook then runs `drush sql:sanitize -y` and prints a fresh login link (sanitizing resets passwords, which voids the one printed during the import). A manual `ddev import-db` is never sanitized. Other sites keep the live data as is.
@@ -81,11 +93,17 @@ ddev remote-ssh ls -la web/sites/default  # several arguments are quoted one by 
 ## Code quality: `ddev nights drupal-code-quality`
 
 ```bash
-ddev nights drupal-code-quality           # write the configs, install core's lint tools
-ddev nights drupal-code-quality --check   # only report what is missing or different
+ddev nights drupal-code-quality           # show the plan, ask once, apply it
+ddev nights drupal-code-quality --check   # only show the plan
+ddev nights drupal-code-quality --yes     # apply without asking
 ```
 
-It writes `.eslintrc.json`, `.eslintrc.passing.json`, `.stylelintrc.json` and `.prettierrc.json`, which only point to the same files in `web/core`, and the three matching ignore files. If a file exists and differs, it shows the diff and asks. `.phpcs.xml` and `phpstan.neon` are only written when missing. It then runs `yarn install` in `web/core` if core's tools aren't there; repeat `ddev exec -d /var/www/html/web/core corepack yarn install --immutable` after a core update.
+It does four things:
+
+- **Configs**: `.eslintrc.json`, `.eslintrc.passing.json`, `.stylelintrc.json` and `.prettierrc.json` only point to the same files in `web/core`. The three ignore files, `.phpcs.xml` and `phpstan.neon` limit the checks to custom code. Existing files are replaced, except customized ones: remove the `#nights-managed` line from an ignore file or PHP config, or add your own `rules` to an ESLint or Stylelint config, and it is kept.
+- **Cleanup** of what drupal-code-quality left in the project root: cspell files, `.bak` files, `.eslintrc.jquery.json`, `dcq-reports`, its `.vscode/settings.json`, and the npm lint packages (`node_modules`, `package-lock.json` and their entries in `package.json`). If `package.json` lists any package that isn't one of core's, all npm files are kept.
+- **Core's lint tools**: `yarn install` in `web/core` when they are missing. After a core update, repeat `ddev exec -d /var/www/html/web/core corepack yarn install --immutable`.
+- **PHPStan**: a project on 1.x is moved to 2.x with Composer. If that fails, `composer.json` and `composer.lock` are restored.
 
 | Check | Fix |
 | --- | --- |

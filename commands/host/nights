@@ -2,7 +2,7 @@
 
 #ddev-generated
 ## Description: Nights project setup: optional services (redis, solr, browsersync), .env.example, code quality configs and GitHub workflows/settings
-## Usage: nights [status] | nights <redis|solr> <on|off> | nights browsersync <on [--autostart]|off> | nights env [--check] | nights drupal-code-quality [--check] | nights github [--check]
+## Usage: nights [status] | nights <redis|solr> <on|off> | nights browsersync <on [--autostart]|off> | nights env [--check] | nights drupal-code-quality [--check|--yes] | nights github [--check]
 ## Example: "ddev nights status"\n"ddev nights redis on"\n"ddev nights browsersync on --autostart"\n"ddev nights env"\n"ddev nights drupal-code-quality"\n"ddev nights github"\n"ddev nights github --check"
 
 set -euo pipefail
@@ -55,8 +55,8 @@ usage() {
   echo "  ddev nights solr on|off"
   echo "  ddev nights browsersync on [--autostart]|off"
   echo "  ddev nights env [--check]        write .env.example (base + redis/solr when on)"
-  echo "  ddev nights drupal-code-quality [--check]"
-  echo "                                   write ESLint, Stylelint, Prettier, phpcs and phpstan configs, install core's lint tools"
+  echo "  ddev nights drupal-code-quality [--check|--yes]"
+  echo "                                   write ESLint, Stylelint, Prettier, phpcs and phpstan configs, clean up the old add-on, install/update the tools"
   echo "  ddev nights github [--check]     write .github workflows + renovate.json, check/set secrets & variables"
   exit 1
 }

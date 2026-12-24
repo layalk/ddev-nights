@@ -1,0 +1,36 @@
+#!/bin/bash
+#ddev-generated
+# Post-start (web container): put the project's brand color in the activity bar
+# of the generated VS Code workspace. Set in web_environment:
+#   NIGHTS_COLOR=#148140       background (default: the Nights blue)
+#   NIGHTS_COLOR_TEXT=#ffffff  icons (default: white, or black on a light color)
+set -euo pipefail
+file="${1:-/var/www/html/.vscode/${DDEV_SITENAME:-}.code-workspace}"
+[ -n "${NIGHTS_COLOR:-}${NIGHTS_COLOR_TEXT:-}" ] && [ -f "$file" ] || exit 0
+
+# hex <name> <value>: print the color as #rrggbb, or stop with a note.
+hex() {
+  local c="${2#\#}"
+  if [[ "$c" =~ ^[0-9A-Fa-f]{3}$ ]]; then c="${c:0:1}${c:0:1}${c:1:1}${c:1:1}${c:2:1}${c:2:1}"; fi
+  if ! [[ "$c" =~ ^[0-9A-Fa-f]{6}$ ]]; then
+    echo "Nights: $1=$2 is not a hex color like #148140; workspace colors left as is." >&2
+    return 1
+  fi
+  echo "#$c"
+}
+
+bg="$(hex NIGHTS_COLOR "${NIGHTS_COLOR:-#0077C0}")" || exit 0
+if [ -n "${NIGHTS_COLOR_TEXT:-}" ]; then
+  text="$(hex NIGHTS_COLOR_TEXT "$NIGHTS_COLOR_TEXT")" || exit 0
+else
+  brightness=$(( (16#${bg:1:2} * 299 + 16#${bg:3:2} * 587 + 16#${bg:5:2} * 114) / 1000 ))
+  if [ "$brightness" -gt 186 ]; then text="#000000"; else text="#ffffff"; fi
+fi
+
+# "cc" is the opacity of the inactive state.
+sed -i -E \
+  -e "s/(\"activityBar\.foreground\": )\"[^\"]*\"/\1\"$text\"/" \
+  -e "s/(\"activityBar\.inactiveForeground\": )\"[^\"]*\"/\1\"${text}cc\"/" \
+  -e "s/(\"activityBar\.background\": )\"[^\"]*\"/\1\"$bg\"/" \
+  -e "s/(\"activityBar\.inactiveBackground\": )\"[^\"]*\"/\1\"${bg}cc\"/" \
+  "$file"

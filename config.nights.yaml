@@ -18,6 +18,7 @@ hooks:
             "DRUSH_REMOTE_ALIAS" "${DRUSH_REMOTE_ALIAS}" -- drush/sites/${DDEV_SITENAME}.site.yml
     - exec: bash /var/www/html/.ddev/nights/bin/alias-knock drush/sites/${DDEV_SITENAME}.site.yml
     - exec: replace "LOCAL_ROOT" "${LOCAL_ROOT}" -- .vscode/${DDEV_SITENAME}.code-workspace
+    - exec: bash /var/www/html/.ddev/nights/bin/workspace-colors
     - exec: bash /var/www/html/.ddev/nights/bin/agents-md
     - exec: drush php:eval "\Drupal::keyValue('development_settings')->setMultiple(['disable_rendered_output_cache_bins' => TRUE, 'twig_debug' => TRUE, 'twig_cache_disable' => TRUE]);"
   post-import-db:
