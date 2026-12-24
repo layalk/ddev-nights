@@ -1,0 +1,19 @@
+#!/bin/bash
+
+#ddev-generated
+## Description: Analyse custom PHP with PHPStan (phpstan.neon)
+## Usage: phpstan [args] [paths]
+## Example: "ddev phpstan"\n"ddev phpstan web/modules/custom/mymodule"
+## ProjectTypes: drupal,drupal10,drupal11,drupal12
+## ExecRaw: true
+
+set -euo pipefail
+source /var/www/html/.ddev/nights/lib/code-quality-run.sh
+
+need_file vendor/bin/phpstan "It comes with drupal/core-dev: ddev composer require --dev drupal/core-dev"
+map_args "$@"
+case "${1:-}" in
+  analyse|analyze|clear-result-cache|diagnose|--version|-V) ;;
+  *) ARGS=(analyse "${ARGS[@]}") ;;
+esac
+exec vendor/bin/phpstan "${ARGS[@]}"

@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 
 #ddev-generated
-## Description: Nights project setup: optional services (redis, solr, browsersync), .env.example and GitHub workflows/settings
-## Usage: nights [status] | nights <redis|solr> <on|off> | nights browsersync <on [--autostart]|off> | nights env [--check] | nights github [--check]
-## Example: "ddev nights status"\n"ddev nights redis on"\n"ddev nights browsersync on --autostart"\n"ddev nights env"\n"ddev nights github"\n"ddev nights github --check"
+## Description: Nights project setup: optional services (redis, solr, browsersync), .env.example, code quality configs and GitHub workflows/settings
+## Usage: nights [status] | nights <redis|solr> <on|off> | nights browsersync <on [--autostart]|off> | nights env [--check] | nights drupal-code-quality [--check] | nights github [--check]
+## Example: "ddev nights status"\n"ddev nights redis on"\n"ddev nights browsersync on --autostart"\n"ddev nights env"\n"ddev nights drupal-code-quality"\n"ddev nights github"\n"ddev nights github --check"
 
 set -euo pipefail
 
@@ -55,6 +55,8 @@ usage() {
   echo "  ddev nights solr on|off"
   echo "  ddev nights browsersync on [--autostart]|off"
   echo "  ddev nights env [--check]        write .env.example (base + redis/solr when on)"
+  echo "  ddev nights drupal-code-quality [--check]"
+  echo "                                   write ESLint, Stylelint, Prettier, phpcs and phpstan configs, install core's lint tools"
   echo "  ddev nights github [--check]     write .github workflows + renovate.json, check/set secrets & variables"
   exit 1
 }
@@ -163,12 +165,21 @@ solr_state() {
   fi
 }
 
+lint_tools_installed() {
+  [ -f "${DDEV_APPROOT}/${DDEV_DOCROOT:-web}/core/node_modules/stylelint/package.json" ]
+}
+
 show_status() {
   local redis_state="off"
   if addon_installed redis; then redis_state="on"; fi
-  printf '%-12s %s\n' "redis" "$redis_state"
-  printf '%-12s %s\n' "solr" "$(solr_state)"
-  printf '%-12s %s\n' "browsersync" "$(browsersync_state)"
+  printf '%-13s %s\n' "redis" "$redis_state"
+  printf '%-13s %s\n' "solr" "$(solr_state)"
+  printf '%-13s %s\n' "browsersync" "$(browsersync_state)"
+  if lint_tools_installed; then
+    printf '%-13s %s\n' "code quality" "core's tools installed"
+  else
+    printf '%-13s %s\n' "code quality" "core's tools missing (run: ddev nights drupal-code-quality)"
+  fi
 }
 
 case "${1:-status}" in
@@ -176,6 +187,7 @@ case "${1:-status}" in
   redis|solr)  toggle_addon "$1" "${2:-}" ;;
   browsersync) browsersync "${2:-}" "${3:-}" ;;
   env)         source "${DDEV_DIR}/nights/lib/github.sh"; source "${DDEV_DIR}/nights/lib/env.sh"; env_cmd "${2:-}" ;;
+  drupal-code-quality) source "${DDEV_DIR}/nights/lib/github.sh"; source "${DDEV_DIR}/nights/lib/code-quality.sh"; code_quality_cmd "${2:-}" ;;
   github)      source "${DDEV_DIR}/nights/lib/github.sh"; github_cmd "${2:-}" ;;
   *)           usage ;;
 esac

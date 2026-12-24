@@ -5,8 +5,17 @@ project_files:
   - providers/drush.yaml
   - commands/host/nights
   - commands/web/browsersync
+  - commands/web/eslint
+  - commands/web/eslint-fix
+  - commands/web/phpcbf
+  - commands/web/phpcs
+  - commands/web/phpstan
+  - commands/web/prettier
+  - commands/web/prettier-fix
   - commands/web/remote-ssh
   - commands/web/solr-update-config
+  - commands/web/stylelint
+  - commands/web/stylelint-fix
   - nights/browsersync/browser-sync.cjs
   - nights/browsersync/config.nights-browsersync.yaml
   - nights/browsersync/config.nights-browsersync-autostart.yaml
@@ -16,10 +25,16 @@ project_files:
   - nights/github/renovate.yml
   - nights/lib/github.sh
   - nights/lib/env.sh
+  - nights/lib/code-quality.sh
+  - nights/lib/code-quality-run.sh
   - nights/bin/ssh-knock
   - nights/bin/alias-knock
   - nights/bin/drush-yml
   - nights/bin/agents-md
+  - nights/bin/ide/php
+  - nights/bin/ide/phpcbf
+  - nights/bin/ide/phpcs
+  - nights/bin/ide/phpstan
   - nights/env/base.env
   - nights/env/redis.env
   - nights/env/solr.env
@@ -30,17 +45,35 @@ project_files:
   - nights/templates/AGENTS.md
   - nights/templates/CLAUDE.md
 
-dependencies:
-  - UltraBob/ddev-drupal-code-quality
-
 ddev_version_constraint: '>= v1.24.3'
 
 pre_install_actions:
   - |
     #ddev-description:Check for conflicting ddev-browsersync add-on
+    # DDEV runs pre-install actions from the project root, not from .ddev.
+    cd "${DDEV_APPROOT:-.}/.ddev"
     if [ -f addon-metadata/ddev-browsersync/manifest.yaml ]; then
       echo "Nights now ships its own Browsersync (opt-in). Run 'ddev add-on remove ddev-browsersync' first."
       exit 1
+    fi
+
+  - |
+    #ddev-description:Remove the drupal-code-quality add-on, which Nights replaces
+    # DDEV runs pre-install actions from the project root, not from .ddev.
+    cd "${DDEV_APPROOT:-.}/.ddev"
+    # Older Nights versions depend on it, so 'ddev add-on remove' refuses. It
+    # has to go before our files are copied, because the command names overlap.
+    # Files without #ddev-generated are customized and kept.
+    if [ -f addon-metadata/drupal-code-quality/manifest.yaml ]; then
+      for f in config.drupal-code-quality.yaml dcq-install.sh commands/helpers/path-map.sh commands/helpers/node-toolchain.sh \
+        commands/web/checks commands/web/composer-validate commands/web/cspell commands/web/cspell-suggest \
+        commands/web/eslint commands/web/eslint-fix commands/web/php-parallel-lint commands/web/phpcbf commands/web/phpcs \
+        commands/web/phpstan commands/web/prettier commands/web/prettier-fix commands/web/stylelint commands/web/stylelint-fix; do
+        [ -f "$f" ] || continue
+        if grep -q '#ddev-generated' "$f"; then rm -f "$f"; else echo "Nights: kept .ddev/$f (customized)."; fi
+      done
+      rm -rf drupal-code-quality .dcq-docroot addon-metadata/drupal-code-quality
+      echo "Nights: removed the drupal-code-quality add-on. Run 'ddev nights drupal-code-quality' after the restart."
     fi
 
 post_install_actions:

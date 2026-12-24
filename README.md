@@ -5,7 +5,7 @@ DDEV add-on for Nights Drupal projects. It installs:
 - **Hooks** (`config.nights.yaml`): on every start, it copies `settings.local.php`, the drush site alias, the VS Code workspace and `drush/drush.yml` into place, then fills in the alias and workspace from `web_environment` and writes `AGENTS.md` and `CLAUDE.md` (agent guidance). It also turns on Drupal development settings (Twig debug, no render cache). After `ddev import-db` (and `ddev pull`, which imports), it runs the post-import steps: cache rebuild, enable stage_file_proxy, turn off maintenance mode, and print a login link.
 - **Templates** (`nights/templates/`): `settings.local.php`, `starterkit.site.yml`, `starterkit.code-workspace`, `drush.yml`, `AGENTS.md` and `CLAUDE.md`.
 - **Optional services** (opt-in for each project) with `ddev nights`: Redis, Solr, and a Browsersync setup tuned for Drupal.
-- **Dependency**: [ddev-drupal-code-quality](https://github.com/UltraBob/ddev-drupal-code-quality).
+- **Code quality commands** that use Drupal core's own tools and rules on custom code: `ddev eslint`, `ddev stylelint`, `ddev prettier`, `ddev phpcs`, `ddev phpstan`. See [Linting](#code-quality-ddev-nights-drupal-code-quality).
 
 ## Requirements
 
@@ -77,6 +77,35 @@ ddev remote-ssh                           # login shell in REMOTE_ROOT
 ddev remote-ssh 'vendor/bin/drush status' # one command in REMOTE_ROOT (one quoted argument keeps pipes and quotes)
 ddev remote-ssh ls -la web/sites/default  # several arguments are quoted one by one
 ```
+
+## Code quality: `ddev nights drupal-code-quality`
+
+```bash
+ddev nights drupal-code-quality           # write the configs, install core's lint tools
+ddev nights drupal-code-quality --check   # only report what is missing or different
+```
+
+It writes `.eslintrc.json`, `.eslintrc.passing.json`, `.stylelintrc.json` and `.prettierrc.json`, which only point to the same files in `web/core`, and the three matching ignore files. If a file exists and differs, it shows the diff and asks. `.phpcs.xml` and `phpstan.neon` are only written when missing. It then runs `yarn install` in `web/core` if core's tools aren't there; repeat `ddev exec -d /var/www/html/web/core corepack yarn install --immutable` after a core update.
+
+| Check | Fix |
+| --- | --- |
+| `ddev eslint` | `ddev eslint-fix` |
+| `ddev stylelint` | `ddev stylelint-fix` |
+| `ddev prettier` | `ddev prettier-fix` |
+| `ddev phpcs` | `ddev phpcbf` |
+| `ddev phpstan` | |
+
+With no path, the JS/CSS commands check `web/modules/custom` and `web/themes/custom`. The PHP commands use the paths in their config. Pass files or folders to check less, and write options with a value as `--option=value`.
+
+**Replacing drupal-code-quality**: Nights used to depend on that add-on. Installing this version removes it (files without `#ddev-generated` are kept):
+
+```bash
+ddev add-on get layalk/ddev-nights
+ddev restart
+ddev nights drupal-code-quality
+```
+
+This drops `ddev checks`, `ddev cspell`, `ddev cspell-suggest`, `ddev composer-validate` (use `ddev composer validate`) and `ddev php-parallel-lint`.
 
 ## Optional services: `ddev nights`
 

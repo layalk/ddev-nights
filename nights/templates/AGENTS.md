@@ -65,7 +65,8 @@ For the user to run.
 | Pull the live database | `ddev pull drush` |
 | Login link | `ddev drush uli` |
 | PHP static analysis | `ddev phpstan`, `ddev phpcs` |
-| JS/CSS lint | `ddev eslint`, `ddev stylelint`, `ddev prettier` |
+| JS/CSS lint (custom code) | `ddev eslint`, `ddev stylelint`, `ddev prettier`; add `-fix` to fix |
+| Set up code quality configs and core's lint tools | `ddev nights drupal-code-quality` |
 | Write `.env.example` / GitHub workflows | `ddev nights env` / `ddev nights github` |
 
 The JS/CSS lint toolchain and its rules come from Drupal core (`web/core`). Root lint configs only extend core's; never copy core rules into them.

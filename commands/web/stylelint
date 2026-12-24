@@ -1,0 +1,16 @@
+#!/bin/bash
+
+#ddev-generated
+## Description: Check custom CSS with Drupal core's Stylelint and rules
+## Usage: stylelint [args] [paths]
+## Example: "ddev stylelint"\n"ddev stylelint web/themes/custom/mytheme"
+## ProjectTypes: drupal,drupal10,drupal11,drupal12
+## ExecRaw: true
+
+set -euo pipefail
+source /var/www/html/.ddev/nights/lib/code-quality-run.sh
+
+core_bin stylelint/bin/stylelint.mjs
+need_file .stylelintrc.json
+glob_args css "$@"
+exec node "$BIN" --config .stylelintrc.json --allow-empty-input "${ARGS[@]}"

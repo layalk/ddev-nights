@@ -1,0 +1,12 @@
+#!/bin/bash
+
+#ddev-generated
+## Description: Fix custom JS and YAML with Drupal core's ESLint
+## Usage: eslint-fix [args] [paths]
+## Example: "ddev eslint-fix"\n"ddev eslint-fix web/themes/custom/mytheme"
+## ProjectTypes: drupal,drupal10,drupal11,drupal12
+## ExecRaw: true
+## MutagenSync: true
+
+set -euo pipefail
+exec /var/www/html/.ddev/commands/web/eslint --fix "$@"

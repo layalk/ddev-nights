@@ -1,0 +1,17 @@
+#!/bin/bash
+
+#ddev-generated
+## Description: Fix PHP coding standards (.phpcs.xml)
+## Usage: phpcbf [args] [paths]
+## Example: "ddev phpcbf"\n"ddev phpcbf web/modules/custom/mymodule"
+## ProjectTypes: drupal,drupal10,drupal11,drupal12
+## ExecRaw: true
+## MutagenSync: true
+
+set -euo pipefail
+source /var/www/html/.ddev/nights/lib/code-quality-run.sh
+
+need_file vendor/bin/phpcbf "It comes with drupal/core-dev: ddev composer require --dev drupal/core-dev"
+need_file .phpcs.xml
+map_args "$@"
+exec vendor/bin/phpcbf "${ARGS[@]}"

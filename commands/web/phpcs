@@ -1,0 +1,16 @@
+#!/bin/bash
+
+#ddev-generated
+## Description: Check PHP coding standards (.phpcs.xml)
+## Usage: phpcs [args] [paths]
+## Example: "ddev phpcs"\n"ddev phpcs web/modules/custom/mymodule"
+## ProjectTypes: drupal,drupal10,drupal11,drupal12
+## ExecRaw: true
+
+set -euo pipefail
+source /var/www/html/.ddev/nights/lib/code-quality-run.sh
+
+need_file vendor/bin/phpcs "It comes with drupal/core-dev: ddev composer require --dev drupal/core-dev"
+need_file .phpcs.xml
+map_args "$@"
+exec vendor/bin/phpcs "${ARGS[@]}"

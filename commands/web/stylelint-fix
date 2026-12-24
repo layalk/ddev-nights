@@ -1,0 +1,12 @@
+#!/bin/bash
+
+#ddev-generated
+## Description: Fix custom CSS with Drupal core's Stylelint
+## Usage: stylelint-fix [args] [paths]
+## Example: "ddev stylelint-fix"\n"ddev stylelint-fix web/themes/custom/mytheme"
+## ProjectTypes: drupal,drupal10,drupal11,drupal12
+## ExecRaw: true
+## MutagenSync: true
+
+set -euo pipefail
+exec /var/www/html/.ddev/commands/web/stylelint --fix "$@"

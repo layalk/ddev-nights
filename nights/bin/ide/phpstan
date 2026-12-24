@@ -1,0 +1,10 @@
+#!/bin/bash
+#ddev-generated
+# Lets an editor on the host run `ddev phpstan` as if it were a local phpstan.
+set -uo pipefail
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)"
+cd "$root" || exit 2
+# Editors started from the desktop can have a minimal PATH.
+PATH="$PATH:/usr/local/bin:/opt/homebrew/bin:$HOME/.ddev/bin"
+# Report host paths, plain or JSON-escaped, so the editor can open the files.
+ddev phpstan "$@" | sed -e "s#/var/www/html/#$root/#g" -e "s#\\\\/var\\\\/www\\\\/html\\\\/#$root/#g"

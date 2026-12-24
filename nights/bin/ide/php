@@ -1,0 +1,9 @@
+#!/bin/bash
+#ddev-generated
+# Lets an editor on the host run `ddev exec php` as if it were a local php.
+set -uo pipefail
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)"
+cd "$root" || exit 2
+# Editors started from the desktop can have a minimal PATH.
+PATH="$PATH:/usr/local/bin:/opt/homebrew/bin:$HOME/.ddev/bin"
+exec ddev exec php "$@"

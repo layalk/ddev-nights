@@ -1,0 +1,24 @@
+#!/bin/bash
+
+#ddev-generated
+## Description: Check custom JS and YAML with Drupal core's ESLint and rules
+## Usage: eslint [args] [paths]
+## Example: "ddev eslint"\n"ddev eslint web/themes/custom/mytheme"
+## ProjectTypes: drupal,drupal10,drupal11,drupal12
+## ExecRaw: true
+
+set -euo pipefail
+source /var/www/html/.ddev/nights/lib/code-quality-run.sh
+
+core_bin eslint/bin/eslint.js
+need_file .eslintrc.passing.json
+map_args "$@"
+if [ "$HAS_PATH" = 0 ]; then
+  for d in "$WEB/modules/custom" "$WEB/themes/custom"; do
+    if [ -d "$d" ]; then ARGS+=("$d"); fi
+  done
+fi
+# --quiet: errors only, like core's own lint scripts.
+exec node "$BIN" --resolve-plugins-relative-to "$CORE" --no-eslintrc \
+  --config .eslintrc.passing.json --ext .js,.yml --quiet \
+  --no-error-on-unmatched-pattern "${ARGS[@]}"

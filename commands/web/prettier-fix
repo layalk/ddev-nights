@@ -1,0 +1,12 @@
+#!/bin/bash
+
+#ddev-generated
+## Description: Format custom CSS and JS with Drupal core's Prettier
+## Usage: prettier-fix [args] [paths]
+## Example: "ddev prettier-fix"\n"ddev prettier-fix web/themes/custom/mytheme"
+## ProjectTypes: drupal,drupal10,drupal11,drupal12
+## ExecRaw: true
+## MutagenSync: true
+
+set -euo pipefail
+exec /var/www/html/.ddev/commands/web/prettier --write "$@"
