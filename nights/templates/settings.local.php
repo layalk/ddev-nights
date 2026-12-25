@@ -114,8 +114,15 @@ $config['update.settings']['notification']['emails'] = '';
 
 $config['media.settings']['iframe_domain'] = '';
 
-$config['google_analytics']['account'] = '';
-$config['google_tag.settings']['default_google_tag_entity'] = '';
+$config['google_analytics.settings']['account'] = '';
+
+// Disable every Google Tag container. The module loads any enabled container
+// and ignores default_google_tag_entity. IDs differ per site, so they are read
+// from the exported config.
+foreach (glob($app_root . '/' . $settings['config_sync_directory'] . '/google_tag.container.*.yml') ?: [] as $google_tag_file) {
+  $config[basename($google_tag_file, '.yml')]['status'] = FALSE;
+}
+unset($google_tag_file);
 
 $config['symfony_mailer_lite.settings']['default_transport'] = 'native';
 
